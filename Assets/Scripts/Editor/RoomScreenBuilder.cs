@@ -46,8 +46,9 @@ namespace OverCleaning.EditorTools
 
             Button leaveButton = UIBuilder.CreateButton(panel, "LeaveButton", "나가기");
 
-            // 룸 패널보다 나중에 만들어야 모달이 그 위에 그려진다.
+            // 룸 패널보다 나중에 만들어야 모달들이 그 위에 그려진다.
             StageSelectBuilder.Build(canvas);
+            CharacterSelectBuilder.Build(canvas);
 
             UIBuilder.CreateEventSystem();
             SpawnerBuilder.CreateIfMissing();

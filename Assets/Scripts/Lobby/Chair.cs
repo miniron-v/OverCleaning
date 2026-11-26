@@ -27,8 +27,13 @@ namespace OverCleaning.Lobby
         [SerializeField] private bool _opensCharacterSelect = true;
 
         private readonly NetworkVariable<ulong> _occupant = new NetworkVariable<ulong>(NoOccupant);
-        private readonly CharacterSelectScreen _characterSelect = new CharacterSelectScreen();
         private NetworkObject _seatedPlayer;
+
+        /// <summary>이 기기의 플레이어가 앉아 캐릭터를 고르고 있는 의자. 없으면 null.</summary>
+        public static Chair LocalCharacterSelect { get; private set; }
+
+        public PlayerCharacter SeatedCharacter =>
+            _seatedPlayer != null && _seatedPlayer.TryGetComponent(out PlayerCharacter character) ? character : null;
 
         public bool CanInteract => IsSpawned && (_occupant.Value == NoOccupant || IsLocalSeated);
 
@@ -56,7 +61,8 @@ namespace OverCleaning.Lobby
 
         public override void OnDestroy()
         {
-            _characterSelect.Close();
+            if (LocalCharacterSelect == this)
+                LocalCharacterSelect = null;
             base.OnDestroy();
         }
 
@@ -89,6 +95,11 @@ namespace OverCleaning.Lobby
                 : FindPlayer(_occupant.Value);
             if (_seatedPlayer != null)
                 SetSeated(_seatedPlayer, true);
+
+            if (_opensCharacterSelect && _seatedPlayer != null && IsLocalSeated)
+                LocalCharacterSelect = this;
+            else if (LocalCharacterSelect == this)
+                LocalCharacterSelect = null;
         }
 
         /// <summary>GetPlayerNetworkObject는 클라이언트에서 남의 플레이어를 찾지 못해 스폰 목록에서 직접 찾는다.</summary>
@@ -129,17 +140,6 @@ namespace OverCleaning.Lobby
                 playerBody.position = position;
             if (player.TryGetComponent(out NetworkTransform networkTransform))
                 networkTransform.Teleport(position, player.transform.rotation, player.transform.localScale);
-        }
-
-        private void OnGUI()
-        {
-            if (!_opensCharacterSelect || !IsLocalSeated || _seatedPlayer == null || !_seatedPlayer.TryGetComponent(out PlayerCharacter character))
-            {
-                _characterSelect.Close();
-                return;
-            }
-
-            _characterSelect.Draw(character);
         }
     }
 }
