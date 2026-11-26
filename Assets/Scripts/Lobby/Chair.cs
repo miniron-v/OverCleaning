@@ -27,9 +27,8 @@ namespace OverCleaning.Lobby
         [SerializeField] private bool _opensCharacterSelect = true;
 
         private readonly NetworkVariable<ulong> _occupant = new NetworkVariable<ulong>(NoOccupant);
+        private readonly CharacterSelectScreen _characterSelect = new CharacterSelectScreen();
         private NetworkObject _seatedPlayer;
-        private GUIStyle _boxStyle;
-        private GUIStyle _buttonStyle;
 
         public bool CanInteract => IsSpawned && (_occupant.Value == NoOccupant || IsLocalSeated);
 
@@ -53,6 +52,12 @@ namespace OverCleaning.Lobby
             _occupant.OnValueChanged -= OnOccupantChanged;
             if (IsServer && NetworkManager != null)
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+        }
+
+        public override void OnDestroy()
+        {
+            _characterSelect.Close();
+            base.OnDestroy();
         }
 
         public void Interact() => ToggleSeatRpc();
@@ -129,35 +134,12 @@ namespace OverCleaning.Lobby
         private void OnGUI()
         {
             if (!_opensCharacterSelect || !IsLocalSeated || _seatedPlayer == null || !_seatedPlayer.TryGetComponent(out PlayerCharacter character))
-                return;
-
-            // 크기는 확대(GUI.matrix) 없이 값으로 정한다. 처음 화면(360×200, 기본 글자 13, 기본 여백 4)의 두 배다.
-            const float width = 720f;
-            const float height = 400f;
-            const float buttonWidth = 200f;
-            const float buttonHeight = 120f;
-            const float buttonGap = 20f;
-            const float buttonBottomMargin = 60f;
-            const int fontSize = 26;
-            const int padding = 8;
-
-            _boxStyle ??= new GUIStyle(GUI.skin.box) { fontSize = fontSize, padding = new RectOffset(padding, padding, padding, padding) };
-            _buttonStyle ??= new GUIStyle(GUI.skin.button) { fontSize = fontSize };
-
-            float left = (Screen.width - width) * 0.5f;
-            float top = (Screen.height - height) * 0.5f;
-            GUI.Box(new Rect(left, top, width, height), "컴퓨터\n\n캐릭터 선택", _boxStyle);
-
-            float rowWidth = character.Count * buttonWidth + (character.Count - 1) * buttonGap;
-            float buttonLeft = left + (width - rowWidth) * 0.5f;
-            float buttonTop = top + height - buttonHeight - buttonBottomMargin;
-            for (int index = 0; index < character.Count; index++)
             {
-                Rect button = new Rect(buttonLeft + index * (buttonWidth + buttonGap), buttonTop, buttonWidth, buttonHeight);
-                bool isSelected = index == PlayerCharacter.LocalIndex;
-                if (GUI.Toggle(button, isSelected, character.GetName(index), _buttonStyle) && !isSelected)
-                    PlayerCharacter.LocalIndex = index;
+                _characterSelect.Close();
+                return;
             }
+
+            _characterSelect.Draw(character);
         }
     }
 }

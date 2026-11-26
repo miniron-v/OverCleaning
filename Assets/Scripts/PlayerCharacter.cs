@@ -30,6 +30,8 @@ namespace OverCleaning.InGame
 
         public string GetName(int index) => _characters[index].Name;
 
+        public GameObject GetModel(int index) => _characters[index].Model;
+
         public override void OnNetworkSpawn()
         {
             _index.OnValueChanged += OnIndexChanged;
