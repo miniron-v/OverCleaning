@@ -226,7 +226,7 @@ namespace OverCleaning.InGame
 
         private void OnGUI()
         {
-            if (!IsStunned)
+            if (!IsStunned || OverCleaning.Lobby.HotelFloorCulling.IsHidden(transform.position))
                 return;
             if (_statusCamera == null)
                 _statusCamera = Camera.main;

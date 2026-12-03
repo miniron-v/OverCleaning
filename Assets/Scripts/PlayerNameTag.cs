@@ -32,6 +32,9 @@ namespace OverCleaning.InGame
             // 캐릭터 선택 화면이 덮는 동안에는 이름만 그 위에 떠 보이지 않게 숨긴다.
             if (_score == null || !_score.IsSpawned || OverCleaning.Lobby.Chair.LocalCharacterSelect != null)
                 return;
+            // 호텔의 다른 층에 있어 캐릭터를 그리지 않으면 이름도 띄우지 않는다.
+            if (OverCleaning.Lobby.HotelFloorCulling.IsHidden(transform.position))
+                return;
             if (_statusCamera == null)
                 _statusCamera = Camera.main;
             if (_statusCamera == null)

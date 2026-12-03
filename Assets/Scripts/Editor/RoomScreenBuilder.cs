@@ -49,6 +49,7 @@ namespace OverCleaning.EditorTools
             // 룸 패널보다 나중에 만들어야 모달들이 그 위에 그려진다.
             StageSelectBuilder.Build(canvas);
             CharacterSelectBuilder.Build(canvas);
+            ElevatorPanelBuilder.Build(canvas);
 
             UIBuilder.CreateEventSystem();
             SpawnerBuilder.CreateIfMissing();

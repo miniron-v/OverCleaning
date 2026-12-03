@@ -55,7 +55,8 @@ namespace OverCleaning.InGame
 
         private void OnGUI()
         {
-            if (_currentEmote < 0 || Time.time > _showTime + _duration)
+            if (_currentEmote < 0 || Time.time > _showTime + _duration ||
+                OverCleaning.Lobby.HotelFloorCulling.IsHidden(transform.position))
                 return;
             if (_statusCamera == null)
                 _statusCamera = Camera.main;
