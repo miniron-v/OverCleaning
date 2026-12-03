@@ -13,7 +13,7 @@ namespace OverCleaning.Lobby
     /// 엘리베이터가 있는 층과 문 상태는 서버가 정하고, 문과 층 표시는 각 기기가 그 상태를 따라 그린다.
     ///
     /// 부르면 한 층씩 오가 그 층에 서서 문을 연다. 안에서 층을 고르면 문을 닫고 그 층으로 간다.
-    /// 도착하면 출발한 층의 칸 안에 있던 사람을 모두 도착한 층 칸의 같은 자리로 옮긴다.
+    /// 한 층을 지날 때마다 칸 안에 있던 사람을 모두 그 층 칸의 같은 자리로 옮기고, 문은 고른 층에서만 연다.
     /// 몸은 자기 것만 직접 움직이므로, 각 기기가 자기 캐릭터가 칸 안에 있었는지 보고 스스로 옮긴다.
     /// </summary>
     public sealed class Elevator : NetworkBehaviour
@@ -65,7 +65,6 @@ namespace OverCleaning.Lobby
         private readonly List<int> _requests = new List<int>();
         private Phase _phase;
         private float _timer;
-        private int _departureFloor;
 
         // 각 기기가 쓴다. 문짝이 열린 정도(0~1)와 닫혔을 때의 자리.
         private float[] _doorOpenAmounts;
@@ -187,17 +186,18 @@ namespace OverCleaning.Lobby
                 return;
             }
 
-            _departureFloor = _currentFloor.Value;
             _isMoving.Value = true;
             _phase = Phase.Moving;
             _timer = _floorTravelTime;
         }
 
-        /// <summary>한 층을 지난다. 목표 층에 닿으면 칸 안 사람을 옮기고 문을 연다.</summary>
+        /// <summary>한 층 옮겨 가며 칸 안 사람도 그 층 칸으로 옮긴다. 목표 층에 닿으면 문을 연다.</summary>
         private void PassFloor()
         {
             int target = _requests[0];
-            _currentFloor.Value += Math.Sign(target - _currentFloor.Value);
+            int previous = _currentFloor.Value;
+            _currentFloor.Value += Math.Sign(target - previous);
+            MovedRpc(previous, _currentFloor.Value);
             if (_currentFloor.Value != target)
             {
                 _timer = _floorTravelTime;
@@ -206,12 +206,11 @@ namespace OverCleaning.Lobby
 
             _requests.RemoveAt(0);
             _isMoving.Value = false;
-            ArrivedRpc(_departureFloor, target);
             Open();
         }
 
         [Rpc(SendTo.Everyone)]
-        private void ArrivedRpc(int departureFloor, int arrivalFloor)
+        private void MovedRpc(int departureFloor, int arrivalFloor)
         {
             NetworkObject player = NetworkManager.LocalClient != null ? NetworkManager.LocalClient.PlayerObject : null;
             if (player == null || !IsInsideCar(departureFloor, player.transform.position))
