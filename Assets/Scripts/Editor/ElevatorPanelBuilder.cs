@@ -86,10 +86,6 @@ namespace OverCleaning.EditorTools
             for (int floor = count - 1; floor >= 0; floor--)
                 buttons[floor] = CreateFloorButton(panel, floor);
 
-            TMP_Text hint = CreateText(panel, "Hint", "숫자 키로 누르기", 22f, LitWall);
-            hint.fontStyle = FontStyles.Normal;
-            hint.rectTransform.sizeDelta = new Vector2(PanelWidth, hint.rectTransform.sizeDelta.y);
-
             var serialized = new SerializedObject(screenObject.GetComponent<ElevatorControlPanel>());
             serialized.FindProperty("_elevator").objectReferenceValue = elevator;
             serialized.FindProperty("_panelRoot").objectReferenceValue = panel.gameObject;
