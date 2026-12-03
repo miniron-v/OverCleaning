@@ -26,6 +26,13 @@ namespace OverCleaning.InGame
         [Tooltip("보는 쪽으로 도는 속도(도/초). 벽에 막히면 그 앞에서 멈춘다.")]
         [Min(30f)] [SerializeField] private float _turnSpeed = 420f;
 
+        [Header("좁은 틈 통과")]
+        [Tooltip("켜면, 청소기가 벽에 걸려 더 돌지 못할 때 걸린 곳을 축 삼아 청소기를 틈과 나란히 돌리고 " +
+                 "든 사람을 그 틈을 따라 밀어, 좁은 틈을 자연스럽게 빠져나가게 한다.")]
+        [SerializeField] private bool _threadNarrowGaps = true;
+        [Tooltip("틈을 따라 밀어 주는 세기(m/s). 든 사람이 벽을 파고들며 밀 때만 작동한다. 클수록 적극적으로 비집고 든다.")]
+        [Min(0f)] [SerializeField] private float _gapThreadAssist = 2.5f;
+
         /// <summary>서버가 정한다. 먼지통에 든 확정 수량. 모두가 같은 숫자를 본다.</summary>
         private readonly NetworkVariable<int> _storedDust = new NetworkVariable<int>();
 
@@ -158,6 +165,85 @@ namespace OverCleaning.InGame
                     break;
                 transform.rotation = candidate;
             }
+
+            // 가려는 쪽 벽에 밀고 있으면 벽을 따라 미끄러지며 청소기를 틈과 나란히 돌려,
+            // 좁은 곳에서도 걸리지 않고 비집고 지나가게 한다.
+            if (_threadNarrowGaps)
+                AssistNarrowMovement(halfExtents, centerOffset);
+        }
+
+        /// <summary>
+        /// 좁은 곳을 수월하게 지나가게 돕는다. 든 사람이 가려는 쪽을 청소기 상자로 미리 쓸어 보고
+        /// 벽에 닿으면, (1) 벽을 파고드는 속도 성분을 빼 벽을 따라 미끄러지게 하고(막혀 서지 않는다),
+        /// (2) 청소기를 그 미끄러지는 쪽(벽과 나란)으로 돌려 긴 몸이 틈을 가로막지 않게 한다.
+        /// 걸린 곳을 축 삼아 사람과 청소기가 함께 돌며 지나는 모습이 된다. 든 사람이 실제로
+        /// 움직이고 있고 벽을 파고들 때만 작동해, 서 있거나 벽에서 멀어지는 사람은 건드리지 않는다.
+        /// </summary>
+        private void AssistNarrowMovement(Vector3 halfExtents, Vector3 centerOffset)
+        {
+            if (HolderBody == null || HolderBody.isKinematic)
+                return;
+
+            Vector3 velocity = HolderBody.linearVelocity;
+            Vector3 planar = new Vector3(velocity.x, 0f, velocity.z);
+            float speed = planar.magnitude;
+            if (speed < 0.2f)
+                return;
+            Vector3 moveDirection = planar / speed;
+
+            // 가려는 쪽으로 청소기 상자를 살짝 쓸어 벽에 닿는 면의 법선을 얻는다. 처음부터
+            // 겹친 채 시작하면 법선이 불안정하므로, 시작점을 조금 뒤로 물려 쓸어 본다.
+            Vector3 pivotPosition = HolderBody.position + HolderBody.rotation * transform.localPosition;
+            Vector3 center = pivotPosition + transform.rotation * centerOffset;
+            const float Skin = 0.1f;
+            Vector3 origin = center - moveDirection * Skin;
+            float probe = speed * Time.fixedDeltaTime + Skin + 0.06f;
+            int count = Physics.BoxCastNonAlloc(origin, halfExtents, moveDirection, _castBuffer,
+                transform.rotation, probe, _obstacleLayers, QueryTriggerInteraction.Ignore);
+
+            Vector3 normal = Vector3.zero;
+            float nearest = float.MaxValue;
+            for (int index = 0; index < count && index < _castBuffer.Length; index++)
+            {
+                RaycastHit hit = _castBuffer[index];
+                if (hit.distance <= 0.0001f || IsIgnoredCollider(hit.collider, HolderBody))
+                    continue;
+                if (hit.distance < nearest)
+                {
+                    nearest = hit.distance;
+                    normal = hit.normal;
+                }
+            }
+
+            normal.y = 0f;
+            if (normal.sqrMagnitude < 0.000001f)
+                return;
+            normal.Normalize();
+
+            // 벽에서 멀어지는 중이면 돕지 않는다.
+            float into = Vector3.Dot(velocity, normal);
+            if (into >= 0f)
+                return;
+
+            // 벽을 파고드는 성분을 빼 벽을 따라 미끄러진다.
+            velocity -= normal * into;
+            Vector3 slide = new Vector3(velocity.x, 0f, velocity.z);
+            float slideSpeed = slide.magnitude;
+            if (slideSpeed < 0.0001f)
+                return;
+            Vector3 slideDirection = slide / slideSpeed;
+
+            // 벽을 따라 최소한의 속도는 유지해, 좁은 틈을 비집고 들어가게 한다.
+            float along = Mathf.Max(slideSpeed, Mathf.Min(speed, _gapThreadAssist));
+            Vector3 assisted = slideDirection * along;
+            HolderBody.linearVelocity = new Vector3(assisted.x, HolderBody.linearVelocity.y, assisted.z);
+
+            // 청소기를 미끄러지는 쪽(벽과 나란)으로 돌려 틈을 가로막지 않게 한다.
+            Quaternion alignTarget = Quaternion.LookRotation(slideDirection, Vector3.up);
+            Quaternion aligned = Quaternion.RotateTowards(
+                transform.rotation, alignTarget, _turnSpeed * Time.fixedDeltaTime);
+            if (!OverlapsObstacle(aligned, halfExtents, centerOffset, 0f))
+                transform.rotation = aligned;
         }
 
         /// <summary>먼지를 버리는 동안 흡입을 멈춰 둔다.</summary>
@@ -418,12 +504,15 @@ namespace OverCleaning.InGame
             float progress = _emptyStartCount.Value > 0
                 ? 1f - (float)_storedDust.Value / _emptyStartCount.Value
                 : 1f;
-            float left = screenPosition.x - 85f;
-            float top = Screen.height - screenPosition.y - 46f;
+            float uiScale = HudStyle.UiScale;
+            float left = screenPosition.x / uiScale - 85f;
+            float top = (Screen.height - screenPosition.y) / uiScale - 46f;
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             HudStyle.Panel(new Rect(left, top, 170f, 46f));
             GUI.Label(new Rect(left + 14f, top + 8f, 142f, 16f), "먼지통 비우는 중...",
                 HudStyle.BodyStyle);
             HudStyle.Bar(new Rect(left + 14f, top + 28f, 142f, 8f), progress, HudStyle.Good);
+            GUI.matrix = previousMatrix;
         }
 
         private void OnDrawGizmosSelected()

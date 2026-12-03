@@ -185,17 +185,21 @@ namespace OverCleaning.InGame
             if (_lifterClientIds.Count >= _requiredLifters)
             {
                 FollowLifters();
-                return;
             }
-
-            if (_carryEngaged)
+            else
             {
-                // 함께 들기가 끝났다. 내려앉은 지금 방향이 새 제자리다.
-                _carryEngaged = false;
-                _restRotation = transform.rotation;
+                if (_carryEngaged)
+                {
+                    // 함께 들기가 끝났다. 내려앉은 지금 방향이 새 제자리다.
+                    _carryEngaged = false;
+                    _restRotation = transform.rotation;
+                }
+
+                UpdateRestPose();
             }
 
-            UpdateRestPose();
+            // 돌거나 움직인 끝에 벽과 겹쳤으면 그만큼 밀어내, 소파가 벽에 박히지 않게 한다.
+            ResolvePenetration();
         }
 
         /// <summary>
@@ -341,6 +345,40 @@ namespace OverCleaning.InGame
             }
 
             return from + direction * allowed;
+        }
+
+        private readonly Collider[] _overlapBuffer = new Collider[8];
+
+        /// <summary>
+        /// 벽에 파고든 만큼 밀어낸다. 콜라이더가 있어도 자리를 직접 옮기는 물건이라, 특히 잡은
+        /// 사람들이 돌리면(회전은 막지 않는다) 모서리가 벽으로 들어갈 수 있다. 겹친 깊이와 방향을
+        /// 재어 수평으로 그만큼 빼내, 애초에 벽에 박히지 않게 한다. 잡은 사람과 자기 자신은 뺀다.
+        /// </summary>
+        private void ResolvePenetration()
+        {
+            Vector3 scale = transform.lossyScale;
+            Vector3 halfExtents = Vector3.Scale(_bodyCollider.size, scale) * 0.5f;
+            Vector3 center = transform.position + transform.rotation *
+                Vector3.Scale(_bodyCollider.center, scale);
+            int count = Physics.OverlapBoxNonAlloc(center, halfExtents, _overlapBuffer,
+                transform.rotation, _obstacleLayers, QueryTriggerInteraction.Ignore);
+            for (int index = 0; index < count; index++)
+            {
+                Collider other = _overlapBuffer[index];
+                if (other == _bodyCollider || IsLifterCollider(other))
+                    continue;
+                if (!Physics.ComputePenetration(
+                        _bodyCollider, transform.position, transform.rotation,
+                        other, other.transform.position, other.transform.rotation,
+                        out Vector3 pushDirection, out float pushDistance))
+                    continue;
+
+                // 바닥으로 솟거나 가라앉지 않게 수평 성분으로만 밀어낸다.
+                pushDirection.y = 0f;
+                if (pushDirection.sqrMagnitude < 0.000001f)
+                    continue;
+                transform.position += pushDirection.normalized * pushDistance;
+            }
         }
 
         private bool IsLifterCollider(Collider other)

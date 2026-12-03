@@ -103,9 +103,12 @@ namespace OverCleaning.Interaction
                 : $"<color=#{OverCleaning.InGame.HudStyle.AccentHex}><b>{keyName}</b></color>  {_target.Prompt}";
             const float width = 340f;
             const float height = 40f;
+            Vector2 virtualScreen = OverCleaning.InGame.HudStyle.VirtualScreen;
+            Matrix4x4 previousMatrix = OverCleaning.InGame.HudStyle.BeginScaled();
             OverCleaning.InGame.HudStyle.Pill(
-                new Rect((Screen.width - width) * 0.5f, Screen.height - height - 44f, width, height),
+                new Rect((virtualScreen.x - width) * 0.5f, virtualScreen.y - height - 44f, width, height),
                 message);
+            GUI.matrix = previousMatrix;
         }
 
         private string GetInteractKeyName()

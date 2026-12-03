@@ -52,6 +52,12 @@ namespace OverCleaning.Lobby
         private bool _isMinimized;
         private bool _wasOpen;
 
+        /// <summary>
+        /// 이 기기에서 단계 선택 모달이 화면을 덮고 있는지. 덮는 동안에는 머리 위 이름표가
+        /// 모달 위로 떠오르지 않게 가린다. 최소화해 작은 막대만 남은 동안은 가리지 않는다.
+        /// </summary>
+        public static bool IsModalCovering { get; private set; }
+
         private void Awake()
         {
             _modalRoot.SetActive(false);
@@ -67,6 +73,27 @@ namespace OverCleaning.Lobby
             _closeButton.onClick.AddListener(_selection.RequestClose);
             _startButton.onClick.AddListener(_selection.RequestStartStage);
             _selection.StateChanged += Refresh;
+
+            // 동적으로 들어오는 이름이 패널을 뚫지 않게, 한 줄로 고정하고 길면 글자를 줄여 맞춘다.
+            ConfigureDynamicLabel(_controllerText);
+            ConfigureDynamicLabel(_stageNameText);
+            ConfigureDynamicLabel(_minimizedStageNameText);
+        }
+
+        /// <summary>
+        /// 동적으로 바뀌는 이름(닉네임·스테이지 이름)을 한 줄에 고정한다. 길어지면 글자를 줄여
+        /// 맞추고, 최소 크기로도 넘치면 …로 잘라 패널을 뚫고 나가지 않게 한다.
+        /// </summary>
+        private static void ConfigureDynamicLabel(TMP_Text text)
+        {
+            if (text == null)
+                return;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            float baseSize = text.fontSize;
+            text.enableAutoSizing = true;
+            text.fontSizeMax = baseSize;
+            text.fontSizeMin = Mathf.Max(8f, baseSize * 0.55f);
         }
 
         private void Start()
@@ -77,6 +104,8 @@ namespace OverCleaning.Lobby
 
         private void OnDestroy()
         {
+            // 로비를 벗어나며 사라져도 가림 상태가 남지 않게 되돌린다.
+            IsModalCovering = false;
             if (_selection != null)
                 _selection.StateChanged -= Refresh;
         }
@@ -89,8 +118,10 @@ namespace OverCleaning.Lobby
                 _isMinimized = false;
             _wasOpen = isOpen;
 
-            _modalRoot.SetActive(isOpen && !_isMinimized);
+            bool modalCovering = isOpen && !_isMinimized;
+            _modalRoot.SetActive(modalCovering);
             _minimizedRoot.SetActive(isOpen && _isMinimized);
+            IsModalCovering = modalCovering;
             if (!isOpen)
                 return;
 

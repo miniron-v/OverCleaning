@@ -60,6 +60,11 @@ namespace OverCleaning.InGame
         private float _targetDistanceScale = 1f;
         private float _distanceScaleVelocity;
 
+        // 부딪침·미끄러짐 때 주는 화면 흔들림. 자리는 매 프레임 새로 구하므로 더한 변위를 걷어낼 필요가 없다.
+        private float _shakeAmplitude;
+        private float _shakeRemaining;
+        private float _shakeDuration;
+
         public Transform Target { get; set; }
 
         /// <summary>넓게 볼지. 바꾸면 시야각이 부드럽게 따라간다.</summary>
@@ -100,6 +105,7 @@ namespace OverCleaning.InGame
             Vector3 focusTarget = Target.position + Vector3.up * (_seatHeight * Mathf.SmoothStep(0f, 1f, _seatBlend));
             _focus = Vector3.SmoothDamp(_focus, focusTarget, ref _velocity, _smoothTime);
             ApplyView();
+            transform.position += UpdateShake();
         }
 
         /// <summary>
@@ -152,6 +158,39 @@ namespace OverCleaning.InGame
             _orbit = Vector2.SmoothDamp(_orbit, targetOrbit, ref _orbitVelocity, _seatedLookSmoothTime);
             _distanceScale = Mathf.SmoothDamp(_distanceScale, _targetDistanceScale, ref _distanceScaleVelocity,
                 _seatedLookSmoothTime);
+        }
+
+        /// <summary>
+        /// 화면을 잠깐 흔든다. 부딪치거나 미끄러질 때 충격을 더한다. 흔들림은 시간이 지나며 잦아든다.
+        /// 이미 흔들리는 중이면 더 센 쪽과 더 긴 쪽을 택한다.
+        /// </summary>
+        public void Shake(float amplitude, float duration)
+        {
+            if (amplitude <= 0f || duration <= 0f)
+                return;
+            _shakeAmplitude = Mathf.Max(_shakeAmplitude, amplitude);
+            _shakeDuration = Mathf.Max(_shakeDuration, duration);
+            _shakeRemaining = Mathf.Max(_shakeRemaining, duration);
+        }
+
+        /// <summary>남은 흔들림을 줄이고 이번 프레임에 더할 흔들림 변위를 돌려준다.</summary>
+        private Vector3 UpdateShake()
+        {
+            if (_shakeRemaining <= 0f)
+                return Vector3.zero;
+            _shakeRemaining -= Time.deltaTime;
+            if (_shakeRemaining <= 0f)
+            {
+                _shakeAmplitude = 0f;
+                _shakeDuration = 0f;
+                return Vector3.zero;
+            }
+
+            // 끝날수록 약해진다. 화면 평면(카메라의 좌우·상하)으로 작게 떨어 흔든다.
+            float falloff = _shakeRemaining / _shakeDuration;
+            float strength = _shakeAmplitude * falloff * falloff;
+            Vector2 random = Random.insideUnitCircle;
+            return (transform.right * random.x + transform.up * random.y) * strength;
         }
     }
 }
