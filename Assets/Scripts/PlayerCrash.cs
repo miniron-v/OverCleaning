@@ -16,13 +16,23 @@ namespace OverCleaning.InGame
     {
         [Tooltip("부딪친 뒤 움직이지 못하는 시간(초).")]
         [Min(0.1f)] [SerializeField] private float _stunDuration = 1.2f;
-        [Tooltip("물웅덩이에 미끄러져 넘어졌을 때 못 움직이는 시간(초).")]
-        [Min(0.1f)] [SerializeField] private float _slipStunDuration = 1f;
+        [Tooltip("물웅덩이에 미끄러져 넘어졌을 때 못 움직이는 시간(초). 길수록 더 오래 주르륵 밀려난다.")]
+        [Min(0.1f)] [SerializeField] private float _slipStunDuration = 1.4f;
         [Tooltip("부딪친 반대쪽으로 튕겨나는 속도.")]
         [Min(0f)] [SerializeField] private float _knockbackSpeed = 5f;
 
+        [Tooltip("물웅덩이에 들어선 속도에 이만큼 곱해 미끄러져 나간다. 클수록 더 멀리 날아간다.")]
+        [Min(1f)] [SerializeField] private float _slipLaunchMultiplier = 2.2f;
+        [Tooltip("천천히 들어서도 최소 이 속도로는 미끄러진다(m/s). 드라마틱하게 멀리 미끄러지게 한다.")]
+        [Min(0f)] [SerializeField] private float _slipMinLaunchSpeed = 7f;
+        [Tooltip("미끄러지는 속도가 1초에 줄어드는 비율. 부딪침 감쇠보다 작아 빙판처럼 멀리 미끄러진다.")]
+        [Min(0.1f)] [SerializeField] private float _slipDamping = 1.6f;
+
         /// <summary>튕겨난 속도가 1초에 줄어드는 비율. 기절이 끝날 즈음이면 거의 멈춘다.</summary>
         private const float KnockbackDamping = 4f;
+
+        /// <summary>지금 튕겨난(또는 미끄러지는) 속도에 걸린 감쇠. 부딪침과 미끄러짐이 다르다.</summary>
+        private float _activeDamping = KnockbackDamping;
 
         /// <summary>
         /// 차에 치이면 사람과 부딪칠 때보다 이만큼 빠르게, 그만큼 멀리 튕겨난다.
@@ -85,7 +95,7 @@ namespace OverCleaning.InGame
                 return;
 
             // 튕겨난 속도를 서서히 줄인다. 기절이 끝날 즈음이면 거의 멈춘다.
-            float decay = Mathf.Exp(-KnockbackDamping * Time.fixedDeltaTime);
+            float decay = Mathf.Exp(-_activeDamping * Time.fixedDeltaTime);
             Vector3 velocity = _body.linearVelocity;
             _body.linearVelocity = new Vector3(velocity.x * decay, velocity.y, velocity.z * decay);
         }
@@ -149,7 +159,10 @@ namespace OverCleaning.InGame
                 return;
 
             // 서버 확정을 기다리지 않고 바로 미끄러져야 밟은 느낌이 난다.
-            ApplyKnockback(slideVelocity, slideVelocity.magnitude * 1.15f, _slipStunDuration);
+            // 들어선 속도에 배수를 곱하되 최소 속도는 보장해, 느리게 밟아도 쭈욱 멀리 미끄러진다.
+            // 감쇠도 부딪침보다 작게 줘 빙판처럼 미끄러지다 벽이나 물건에 부딪쳐 멈춘다.
+            float launchSpeed = Mathf.Max(slideVelocity.magnitude * _slipLaunchMultiplier, _slipMinLaunchSpeed);
+            ApplyKnockback(slideVelocity, launchSpeed, _slipStunDuration, _slipDamping);
             ReportSlipRpc();
         }
 
@@ -200,8 +213,9 @@ namespace OverCleaning.InGame
             ApplyKnockback(direction, speed, _stunDuration);
         }
 
-        private void ApplyKnockback(Vector3 direction, float speed, float stunDuration)
+        private void ApplyKnockback(Vector3 direction, float speed, float stunDuration, float damping = KnockbackDamping)
         {
+            _activeDamping = damping;
             _predictedStunEndTime = Time.time + stunDuration;
             // RPC는 프레임 초반에 오므로 Update까지 기다리면 그 사이 이동 코드가 튕겨난 속도를 덮어쓴다.
             // 걷기를 막으면 걷던 속도가 멈추므로, 막은 뒤에 튕겨낸다.
@@ -238,14 +252,17 @@ namespace OverCleaning.InGame
                 return;
 
             // 머리 위에서 별이 빙글빙글 돈다.
+            float uiScale = HudStyle.UiScale;
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             float spin = (float)(NetworkManager.ServerTime.Time * 4.0);
             for (int index = 0; index < 3; index++)
             {
                 float angle = spin + index * Mathf.PI * 2f / 3f;
-                float x = screenPosition.x + Mathf.Cos(angle) * 28f;
-                float y = Screen.height - screenPosition.y + Mathf.Sin(angle) * 9f;
+                float x = screenPosition.x / uiScale + Mathf.Cos(angle) * 28f;
+                float y = (Screen.height - screenPosition.y) / uiScale + Mathf.Sin(angle) * 9f;
                 GUI.Label(new Rect(x - 10f, y - 10f, 20f, 20f), "★");
             }
+            GUI.matrix = previousMatrix;
         }
     }
 }
