@@ -28,6 +28,16 @@ namespace OverCleaning.InGame
         [Tooltip("미끄러지는 속도가 1초에 줄어드는 비율. 부딪침 감쇠보다 작아 빙판처럼 멀리 미끄러진다.")]
         [Min(0.1f)] [SerializeField] private float _slipDamping = 1.6f;
 
+        [Header("화면 흔들림")]
+        [Tooltip("부딪치거나 미끄러질 때 내 화면을 흔드는 세기(튕겨나는 속도에 곱한다). 0이면 흔들지 않는다.")]
+        [Min(0f)] [SerializeField] private float _shakeScale = 0.06f;
+        [Tooltip("화면 흔들림이 잦아드는 시간(초).")]
+        [Min(0f)] [SerializeField] private float _shakeDuration = 0.3f;
+
+        /// <summary>화면 흔들림 세기의 하한·상한. 가벼운 충돌도 느껴지되 차에 치여도 과하지 않게 한다.</summary>
+        private const float MinShake = 0.15f;
+        private const float MaxShake = 0.9f;
+
         /// <summary>튕겨난 속도가 1초에 줄어드는 비율. 기절이 끝날 즈음이면 거의 멈춘다.</summary>
         private const float KnockbackDamping = 4f;
 
@@ -53,6 +63,7 @@ namespace OverCleaning.InGame
         private Rigidbody _body;
         private DustField _dustField;
         private Camera _statusCamera;
+        private CameraFollow _cameraFollow;
         private bool _movementFrozen;
 
         /// <summary>서버 확정이 도착하기 전까지의 로컬 예측. 없으면 확정이 오기까지
@@ -224,6 +235,15 @@ namespace OverCleaning.InGame
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.000001f)
                 _body.linearVelocity = direction.normalized * speed;
+
+            // 내 화면을 충격 세기에 비례해 잠깐 흔든다. 넉백은 내 기기에서만 일어나므로 내 카메라만 흔들린다.
+            if (IsOwner && _shakeScale > 0f)
+            {
+                if (_cameraFollow == null && Camera.main != null)
+                    _cameraFollow = Camera.main.GetComponent<CameraFollow>();
+                if (_cameraFollow != null)
+                    _cameraFollow.Shake(Mathf.Clamp(speed * _shakeScale, MinShake, MaxShake), _shakeDuration);
+            }
         }
 
         /// <summary>털먼지는 모두의 바닥에 같은 자리로 흩어져야 한다. 시드로 맞춘다.</summary>
