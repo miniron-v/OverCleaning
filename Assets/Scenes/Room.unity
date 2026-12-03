@@ -5813,6 +5813,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.CameraFollow
   _offset: {x: 0, y: 18, z: -13}
   _smoothTime: 0.15
+  _seatedOffset: {x: 0, y: 9, z: -12}
+  _seatTransitionTime: 1
+  _seatedOrbitAngle: {x: 15, y: 10}
+  _seatedLookSmoothTime: 0.6
+  _seatedDistanceRange: {x: 0.6, y: 1.4}
+  _seatedDistanceStep: 0.1
   _wideFieldOfView: 45
   _ridingFieldOfView: 60
   _zoomSpeed: 60

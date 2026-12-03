@@ -8,7 +8,7 @@ namespace OverCleaning.Lobby
 {
     /// <summary>
     /// 앉을 수 있는 자리. 상호작용하면 앉고, 다시 하면 일어나 의자 뒤(-Z)에 선다.
-    /// 체크인 카운터 의자는 앉은 동안 컴퓨터 화면을 띄워 캐릭터를 고르게 하고, 소파 자리는 앉기만 한다.
+    /// 체크인 카운터 의자는 앉은 동안 컴퓨터 화면을 띄워 캐릭터를 고르게 하고, 소파 자리는 앉아 쉬는 동안 화면 UI를 숨기고 카메라를 낮춘다.
     ///
     /// 누가 앉았는지는 서버가 정하고 모든 클라이언트가 같은 사람을 앉혀 그린다.
     /// 앉은 사람의 콜라이더를 모든 화면에서 꺼야 지나가던 사람이 부딪혀 기절시키지 않는다.
@@ -31,6 +31,12 @@ namespace OverCleaning.Lobby
 
         /// <summary>이 기기의 플레이어가 앉아 캐릭터를 고르고 있는 의자. 없으면 null.</summary>
         public static Chair LocalCharacterSelect { get; private set; }
+
+        /// <summary>이 기기의 플레이어가 앉아 쉬고 있는 자리. 캐릭터 선택 의자는 빼고, 없으면 null.</summary>
+        public static Chair LocalResting { get; private set; }
+
+        /// <summary>앉은 캐릭터 모델이 놓이는 자리. 몸은 바닥에 두고 모델만 이 높이로 올린다.</summary>
+        public Transform Seat => _seat;
 
         public PlayerCharacter SeatedCharacter =>
             _seatedPlayer != null && _seatedPlayer.TryGetComponent(out PlayerCharacter character) ? character : null;
@@ -61,8 +67,8 @@ namespace OverCleaning.Lobby
 
         public override void OnDestroy()
         {
-            if (LocalCharacterSelect == this)
-                LocalCharacterSelect = null;
+            LocalCharacterSelect = Track(LocalCharacterSelect, false);
+            LocalResting = Track(LocalResting, false);
             base.OnDestroy();
         }
 
@@ -96,11 +102,13 @@ namespace OverCleaning.Lobby
             if (_seatedPlayer != null)
                 SetSeated(_seatedPlayer, true);
 
-            if (_opensCharacterSelect && _seatedPlayer != null && IsLocalSeated)
-                LocalCharacterSelect = this;
-            else if (LocalCharacterSelect == this)
-                LocalCharacterSelect = null;
+            bool isLocalSeated = _seatedPlayer != null && IsLocalSeated;
+            LocalCharacterSelect = Track(LocalCharacterSelect, isLocalSeated && _opensCharacterSelect);
+            LocalResting = Track(LocalResting, isLocalSeated && !_opensCharacterSelect);
         }
+
+        /// <summary>내가 이 의자에 앉았으면 이 의자로, 여기서 일어났으면 비우고, 다른 의자 일이면 그대로 둔다.</summary>
+        private Chair Track(Chair current, bool isMine) => isMine ? this : current == this ? null : current;
 
         /// <summary>GetPlayerNetworkObject는 클라이언트에서 남의 플레이어를 찾지 못해 스폰 목록에서 직접 찾는다.</summary>
         private NetworkObject FindPlayer(ulong clientId)
