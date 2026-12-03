@@ -72,13 +72,16 @@ namespace OverCleaning.InGame
             float age = Time.time - _showTime;
             float size = 72f * Mathf.Lerp(1.5f, 1f, Mathf.Clamp01(age / PopDuration));
             float remaining = _showTime + _duration - Time.time;
+            float uiScale = HudStyle.UiScale;
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             Color previousColor = GUI.color;
             GUI.color = new Color(1f, 1f, 1f, Mathf.Clamp01(remaining / 0.3f));
             GUI.DrawTexture(
-                new Rect(screenPosition.x - size * 0.5f,
-                    Screen.height - screenPosition.y - size * 0.5f, size, size),
+                new Rect(screenPosition.x / uiScale - size * 0.5f,
+                    (Screen.height - screenPosition.y) / uiScale - size * 0.5f, size, size),
                 _emotes[_currentEmote], ScaleMode.ScaleToFit, true);
             GUI.color = previousColor;
+            GUI.matrix = previousMatrix;
         }
     }
 }

@@ -93,6 +93,17 @@ namespace OverCleaning.Lobby
             _previousButton.onClick.AddListener(() => Step(-1));
             _nextButton.onClick.AddListener(() => Step(1));
             _confirmButton.onClick.AddListener(StandUp);
+
+            // 긴 캐릭터 이름이 이름표를 뚫지 않게 한 줄로 고정하고, 길면 글자를 줄여 맞춘다.
+            if (_nameText != null)
+            {
+                _nameText.textWrappingMode = TextWrappingModes.NoWrap;
+                _nameText.overflowMode = TextOverflowModes.Ellipsis;
+                float baseSize = _nameText.fontSize;
+                _nameText.enableAutoSizing = true;
+                _nameText.fontSizeMax = baseSize;
+                _nameText.fontSizeMin = Mathf.Max(8f, baseSize * 0.55f);
+            }
         }
 
         private void Update()

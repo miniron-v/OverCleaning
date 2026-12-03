@@ -16,13 +16,33 @@ namespace OverCleaning.InGame
     {
         [Tooltip("부딪친 뒤 움직이지 못하는 시간(초).")]
         [Min(0.1f)] [SerializeField] private float _stunDuration = 1.2f;
-        [Tooltip("물웅덩이에 미끄러져 넘어졌을 때 못 움직이는 시간(초).")]
-        [Min(0.1f)] [SerializeField] private float _slipStunDuration = 1f;
+        [Tooltip("물웅덩이에 미끄러져 넘어졌을 때 못 움직이는 시간(초). 길수록 더 오래 주르륵 밀려난다.")]
+        [Min(0.1f)] [SerializeField] private float _slipStunDuration = 1.4f;
         [Tooltip("부딪친 반대쪽으로 튕겨나는 속도.")]
         [Min(0f)] [SerializeField] private float _knockbackSpeed = 5f;
 
+        [Tooltip("물웅덩이에 들어선 속도에 이만큼 곱해 미끄러져 나간다. 클수록 더 멀리 날아간다.")]
+        [Min(1f)] [SerializeField] private float _slipLaunchMultiplier = 2.2f;
+        [Tooltip("천천히 들어서도 최소 이 속도로는 미끄러진다(m/s). 드라마틱하게 멀리 미끄러지게 한다.")]
+        [Min(0f)] [SerializeField] private float _slipMinLaunchSpeed = 7f;
+        [Tooltip("미끄러지는 속도가 1초에 줄어드는 비율. 부딪침 감쇠보다 작아 빙판처럼 멀리 미끄러진다.")]
+        [Min(0.1f)] [SerializeField] private float _slipDamping = 1.6f;
+
+        [Header("화면 흔들림")]
+        [Tooltip("부딪치거나 미끄러질 때 내 화면을 흔드는 세기(튕겨나는 속도에 곱한다). 0이면 흔들지 않는다.")]
+        [Min(0f)] [SerializeField] private float _shakeScale = 0.06f;
+        [Tooltip("화면 흔들림이 잦아드는 시간(초).")]
+        [Min(0f)] [SerializeField] private float _shakeDuration = 0.3f;
+
+        /// <summary>화면 흔들림 세기의 하한·상한. 가벼운 충돌도 느껴지되 차에 치여도 과하지 않게 한다.</summary>
+        private const float MinShake = 0.15f;
+        private const float MaxShake = 0.9f;
+
         /// <summary>튕겨난 속도가 1초에 줄어드는 비율. 기절이 끝날 즈음이면 거의 멈춘다.</summary>
         private const float KnockbackDamping = 4f;
+
+        /// <summary>지금 튕겨난(또는 미끄러지는) 속도에 걸린 감쇠. 부딪침과 미끄러짐이 다르다.</summary>
+        private float _activeDamping = KnockbackDamping;
 
         /// <summary>
         /// 차에 치이면 사람과 부딪칠 때보다 이만큼 빠르게, 그만큼 멀리 튕겨난다.
@@ -43,6 +63,7 @@ namespace OverCleaning.InGame
         private Rigidbody _body;
         private DustField _dustField;
         private Camera _statusCamera;
+        private CameraFollow _cameraFollow;
         private bool _movementFrozen;
 
         /// <summary>서버 확정이 도착하기 전까지의 로컬 예측. 없으면 확정이 오기까지
@@ -85,7 +106,7 @@ namespace OverCleaning.InGame
                 return;
 
             // 튕겨난 속도를 서서히 줄인다. 기절이 끝날 즈음이면 거의 멈춘다.
-            float decay = Mathf.Exp(-KnockbackDamping * Time.fixedDeltaTime);
+            float decay = Mathf.Exp(-_activeDamping * Time.fixedDeltaTime);
             Vector3 velocity = _body.linearVelocity;
             _body.linearVelocity = new Vector3(velocity.x * decay, velocity.y, velocity.z * decay);
         }
@@ -149,7 +170,10 @@ namespace OverCleaning.InGame
                 return;
 
             // 서버 확정을 기다리지 않고 바로 미끄러져야 밟은 느낌이 난다.
-            ApplyKnockback(slideVelocity, slideVelocity.magnitude * 1.15f, _slipStunDuration);
+            // 들어선 속도에 배수를 곱하되 최소 속도는 보장해, 느리게 밟아도 쭈욱 멀리 미끄러진다.
+            // 감쇠도 부딪침보다 작게 줘 빙판처럼 미끄러지다 벽이나 물건에 부딪쳐 멈춘다.
+            float launchSpeed = Mathf.Max(slideVelocity.magnitude * _slipLaunchMultiplier, _slipMinLaunchSpeed);
+            ApplyKnockback(slideVelocity, launchSpeed, _slipStunDuration, _slipDamping);
             ReportSlipRpc();
         }
 
@@ -200,8 +224,9 @@ namespace OverCleaning.InGame
             ApplyKnockback(direction, speed, _stunDuration);
         }
 
-        private void ApplyKnockback(Vector3 direction, float speed, float stunDuration)
+        private void ApplyKnockback(Vector3 direction, float speed, float stunDuration, float damping = KnockbackDamping)
         {
+            _activeDamping = damping;
             _predictedStunEndTime = Time.time + stunDuration;
             // RPC는 프레임 초반에 오므로 Update까지 기다리면 그 사이 이동 코드가 튕겨난 속도를 덮어쓴다.
             // 걷기를 막으면 걷던 속도가 멈추므로, 막은 뒤에 튕겨낸다.
@@ -210,6 +235,15 @@ namespace OverCleaning.InGame
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.000001f)
                 _body.linearVelocity = direction.normalized * speed;
+
+            // 내 화면을 충격 세기에 비례해 잠깐 흔든다. 넉백은 내 기기에서만 일어나므로 내 카메라만 흔들린다.
+            if (IsOwner && _shakeScale > 0f)
+            {
+                if (_cameraFollow == null && Camera.main != null)
+                    _cameraFollow = Camera.main.GetComponent<CameraFollow>();
+                if (_cameraFollow != null)
+                    _cameraFollow.Shake(Mathf.Clamp(speed * _shakeScale, MinShake, MaxShake), _shakeDuration);
+            }
         }
 
         /// <summary>털먼지는 모두의 바닥에 같은 자리로 흩어져야 한다. 시드로 맞춘다.</summary>
@@ -238,14 +272,17 @@ namespace OverCleaning.InGame
                 return;
 
             // 머리 위에서 별이 빙글빙글 돈다.
+            float uiScale = HudStyle.UiScale;
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             float spin = (float)(NetworkManager.ServerTime.Time * 4.0);
             for (int index = 0; index < 3; index++)
             {
                 float angle = spin + index * Mathf.PI * 2f / 3f;
-                float x = screenPosition.x + Mathf.Cos(angle) * 28f;
-                float y = Screen.height - screenPosition.y + Mathf.Sin(angle) * 9f;
+                float x = screenPosition.x / uiScale + Mathf.Cos(angle) * 28f;
+                float y = (Screen.height - screenPosition.y) / uiScale + Mathf.Sin(angle) * 9f;
                 GUI.Label(new Rect(x - 10f, y - 10f, 20f, 20f), "★");
             }
+            GUI.matrix = previousMatrix;
         }
     }
 }

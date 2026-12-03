@@ -263,6 +263,7 @@ namespace OverCleaning.InGame
                 HasDustInRange ? "꾹: 제자리에서 쓸어 모으기 · 짧게: 내려놓기" :
                 "먼지 근처에서 꾹 누르면 뭉치로 모읍니다 · 짧게: 내려놓기";
 
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             var panel = new Rect(16f, 118f, 320f, 72f);
             HudStyle.Panel(panel);
             GUI.Label(new Rect(32f, 130f, 288f, 20f),
@@ -270,6 +271,7 @@ namespace OverCleaning.InGame
                 HudStyle.TitleStyle);
             GUI.Label(new Rect(32f, 156f, 288f, 16f), hint,
                 hasSpace ? HudStyle.HintStyle : HudStyle.BodyStyle);
+            GUI.matrix = previousMatrix;
         }
 
         /// <summary>
@@ -288,8 +290,11 @@ namespace OverCleaning.InGame
                 HolderBody.position + Vector3.up * 2.3f);
             if (screenPosition.z <= 0f)
                 return;
-            HudStyle.Pill(new Rect(screenPosition.x - 70f, Screen.height - screenPosition.y - 26f, 140f, 30f),
-                "빗자루질 중...");
+            float uiScale = HudStyle.UiScale;
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
+            HudStyle.Pill(new Rect(screenPosition.x / uiScale - 70f,
+                (Screen.height - screenPosition.y) / uiScale - 26f, 140f, 30f), "빗자루질 중...");
+            GUI.matrix = previousMatrix;
         }
 
         private void OnDrawGizmosSelected()
