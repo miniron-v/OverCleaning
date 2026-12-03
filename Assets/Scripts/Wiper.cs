@@ -26,6 +26,9 @@ namespace OverCleaning.InGame
         [SerializeField] private GrimeField _grimeField;
         [Tooltip("닦는 기준 지점. 비우면 물건의 위치를 쓴다.")]
         [SerializeField] private Transform _wipePoint;
+        [Tooltip("닦는 판정을 보는 쪽으로 이만큼(m) 앞으로 민다. 바닥 얼룩(물걸레)일 때, " +
+                 "몸이 물웅덩이에 들어서기 전에 앞에서 먼저 닦여 미끄러져 넘어지는 일이 준다.")]
+        [Min(0f)] [SerializeField] private float _wipeForwardOffset = 0.6f;
         [Min(0.1f)] [SerializeField] private float _wipeRadius = 1.2f;
         [Tooltip("물걸레 전용. 이만큼(m) 문지를 때마다 근처 얼룩을 한 번씩 닦는다. 클수록 힘들다.")]
         [Min(0.1f)] [SerializeField] private float _rubDistancePerWipe = 1.3f;
@@ -47,7 +50,9 @@ namespace OverCleaning.InGame
         /// </summary>
         public override Vector3 HeldFacingDirection => transform.forward;
 
-        private Vector3 WipePosition => _wipePoint != null ? _wipePoint.position : transform.position;
+        private Vector3 WipePosition =>
+            (_wipePoint != null ? _wipePoint.position : transform.position) +
+            transform.forward * _wipeForwardOffset;
 
         /// <summary>창문 얼룩만 연타로 닦는다. 바닥 얼룩은 문질러야 한다.</summary>
         private bool IsTapMode => _targetKind == GrimeKind.Window;
@@ -185,7 +190,9 @@ namespace OverCleaning.InGame
             string hint = IsTapMode
                 ? HasSpotsInRange ? "들기 키 연타: 닦기!" : "창문 얼룩 앞에서 들기 키를 연타하세요 (짧게: 내려놓기)"
                 : "얼룩 위에서 움직이면 문질러 닦입니다 (짧게: 내려놓기)";
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             GUI.Box(new Rect(16f, 16f, 360f, 44f), $"{_itemName}\n{hint}");
+            GUI.matrix = previousMatrix;
         }
 
         private void OnDrawGizmosSelected()
