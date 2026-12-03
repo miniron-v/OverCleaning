@@ -181,6 +181,7 @@ namespace OverCleaning.InGame
                 vacuum.CanEmptyDustBin() ? "꾹: 먼지통 비우기 · 짧게: 내려놓기" :
                 "먼지를 버리려면 쓰레기통 가까이 가세요";
 
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             var panel = new Rect(16f, 118f, 320f, 96f);
             HudStyle.Panel(panel);
             GUI.Label(new Rect(32f, 130f, 288f, 20f),
@@ -193,6 +194,7 @@ namespace OverCleaning.InGame
                 (vacuum.ReservedDustCount > 0 ? $"  ·  흡입 중 {vacuum.ReservedDustCount}" : string.Empty),
                 HudStyle.BodyStyle);
             GUI.Label(new Rect(32f, 186f, 288f, 16f), hint, HudStyle.HintStyle);
+            GUI.matrix = previousMatrix;
         }
     }
 }

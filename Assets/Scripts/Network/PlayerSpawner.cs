@@ -94,8 +94,11 @@ namespace OverCleaning.Network
                 if (!_manager.ConnectedClients.TryGetValue(clientId, out NetworkClient client) ||
                     client.PlayerObject == null)
                 {
-                    GUI.Box(new Rect((Screen.width - 280f) * 0.5f, Screen.height - 60f, 280f, 30f),
+                    Vector2 virtualScreen = OverCleaning.InGame.HudStyle.VirtualScreen;
+                    Matrix4x4 previousMatrix = OverCleaning.InGame.HudStyle.BeginScaled();
+                    GUI.Box(new Rect((virtualScreen.x - 280f) * 0.5f, virtualScreen.y - 60f, 280f, 30f),
                         $"{_spawnKey} 키: 플레이어 스폰");
+                    GUI.matrix = previousMatrix;
                     return;
                 }
             }

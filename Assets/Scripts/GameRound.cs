@@ -210,10 +210,12 @@ namespace OverCleaning.InGame
             if (!IsSpawned)
                 return;
 
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             if (State == RoundState.Countdown)
                 DrawCountdown();
             else if (State != RoundState.Playing && !IsShowingTimeUp)
                 DrawResultDashboard();
+            GUI.matrix = previousMatrix;
         }
 
         /// <summary>시간이 다한 뒤 결과 대신 '도착!'을 보여 주는 동안 참이다.</summary>
@@ -242,7 +244,7 @@ namespace OverCleaning.InGame
             Texture2D image = count - 1 < _countdownImages.Length ? _countdownImages[count - 1] : null;
             if (image == null)
             {
-                GUI.Label(new Rect(0f, Screen.height * 0.5f - 80f, Screen.width, 160f),
+                GUI.Label(new Rect(0f, HudStyle.VirtualScreen.y * 0.5f - 80f, HudStyle.VirtualScreen.x, 160f),
                     $"<size=96><b>{count}</b></size>",
                     new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, richText = true });
                 return;
@@ -252,7 +254,7 @@ namespace OverCleaning.InGame
             float withinSecond = 1f - ((float)RemainingSeconds - (count - 1));
             float size = 220f * Mathf.Lerp(1.3f, 1f, Mathf.Clamp01(withinSecond * 4f));
             GUI.DrawTexture(
-                new Rect((Screen.width - size) * 0.5f, (Screen.height - size) * 0.5f, size, size),
+                new Rect((HudStyle.VirtualScreen.x - size) * 0.5f, (HudStyle.VirtualScreen.y - size) * 0.5f, size, size),
                 image, ScaleMode.ScaleToFit, true);
         }
 
@@ -279,8 +281,8 @@ namespace OverCleaning.InGame
             System.Array.Sort(scores, (left, right) => left.OwnerClientId.CompareTo(right.OwnerClientId));
 
             float height = 158f + scores.Length * 26f;
-            float panelLeft = (Screen.width - width) * 0.5f;
-            float panelTop = (Screen.height - height) * 0.5f;
+            float panelLeft = (HudStyle.VirtualScreen.x - width) * 0.5f;
+            float panelTop = (HudStyle.VirtualScreen.y - height) * 0.5f;
             HudStyle.Panel(new Rect(panelLeft, panelTop, width, height));
 
             bool cleared = State == RoundState.Cleared;

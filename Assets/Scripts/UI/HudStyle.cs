@@ -16,6 +16,28 @@ namespace OverCleaning.InGame
         public static readonly Color Good = new Color(0.47f, 0.87f, 0.55f);
         public static readonly Color Bad = new Color(1f, 0.4f, 0.35f);
 
+        /// <summary>
+        /// IMGUI를 기준 해상도(세로 1080) 기준으로 그리기 위한 배율. 화면이 클수록 1보다 커져
+        /// QHD(1440)에서도 Full HD(1080)와 같은 비율로 HUD가 보인다. uGUI는 CanvasScaler가
+        /// 같은 일을 하지만 IMGUI에는 그런 장치가 없어, 각 OnGUI가 이 배율로 GUI.matrix를 걸어 맞춘다.
+        /// </summary>
+        public static float UiScale => Mathf.Clamp(Screen.height / 1080f, 0.5f, 4f);
+
+        /// <summary>UiScale을 건 '가상 화면' 크기(실제 화면 ÷ 배율). 가운데·구석 배치에 Screen 대신 쓴다.</summary>
+        public static Vector2 VirtualScreen => new Vector2(Screen.width / UiScale, Screen.height / UiScale);
+
+        /// <summary>
+        /// 기준 해상도 배율로 GUI를 그리도록 GUI.matrix를 건다. 되돌릴 이전 행렬을 돌려주므로
+        /// 그리기가 끝나면 GUI.matrix에 다시 넣는다. 화면 크기가 필요하면 VirtualScreen을 쓴다.
+        /// </summary>
+        public static Matrix4x4 BeginScaled()
+        {
+            Matrix4x4 previous = GUI.matrix;
+            float scale = UiScale;
+            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+            return previous;
+        }
+
         private static Texture2D _panelTexture;
         private static Texture2D _fillTexture;
         private static GUIStyle _panel;
