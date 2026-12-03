@@ -9,7 +9,7 @@ namespace OverCleaning.EditorTools
 {
     /// <summary>
     /// 엘리베이터 칸 안에서 뜨는 조작반을 룸 Canvas에 만든다.
-    /// 실제 엘리베이터 조작반처럼 세로 판 위에 층 표시창, 그 아래로 위층부터 둥근 층 버튼을 둔다.
+    /// 실제 엘리베이터 조작반처럼 세로 판 위에 층 표시창, 그 아래로 위층부터 둥근 층 버튼, 맨 아래에 열림·닫힘 버튼을 둔다.
     /// 층 수는 씬의 엘리베이터를 따른다.
     /// </summary>
     internal static class ElevatorPanelBuilder
@@ -21,6 +21,7 @@ namespace OverCleaning.EditorTools
         private const float ScreenMargin = 64f;
         private const float PanelWidth = 200f;
         private const float ButtonSize = 104f;
+        private const float DoorButtonHeight = 56f;
 
         // 룸을 플레이 화면에서 찍어 잰 색이다.
         private static readonly Color CarpetEspresso = new Color32(0x3D, 0x30, 0x29, 0xFF);
@@ -86,7 +87,15 @@ namespace OverCleaning.EditorTools
             for (int floor = count - 1; floor >= 0; floor--)
                 buttons[floor] = CreateFloorButton(panel, floor);
 
+            RectTransform doorRow = UIBuilder.CreateRow(panel, "Door Buttons", DoorButtonHeight);
+            doorRow.sizeDelta = new Vector2(PanelWidth - 48f, DoorButtonHeight);
+            doorRow.GetComponent<HorizontalLayoutGroup>().spacing = 12f;
+            Button openButton = CreateDoorButton(doorRow, "Open", "열림", rounded);
+            Button closeButton = CreateDoorButton(doorRow, "Close", "닫힘", rounded);
+
             var serialized = new SerializedObject(screenObject.GetComponent<ElevatorControlPanel>());
+            serialized.FindProperty("_openButton").objectReferenceValue = openButton;
+            serialized.FindProperty("_closeButton").objectReferenceValue = closeButton;
             serialized.FindProperty("_elevator").objectReferenceValue = elevator;
             serialized.FindProperty("_panelRoot").objectReferenceValue = panel.gameObject;
             serialized.FindProperty("_display").objectReferenceValue = display;
@@ -129,6 +138,27 @@ namespace OverCleaning.EditorTools
 
             Button button = buttonObject.GetComponent<Button>();
             button.targetGraphic = circle;
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            return button;
+        }
+
+        /// <summary>문 열림·닫힘 버튼. 층 버튼과 헷갈리지 않게 둥근 네모로 만든다.</summary>
+        private static Button CreateDoorButton(RectTransform parent, string name, string label, Sprite rounded)
+        {
+            GameObject buttonObject = new GameObject(name, typeof(Image), typeof(Button), typeof(LayoutElement));
+            buttonObject.transform.SetParent(parent, false);
+            Image background = buttonObject.GetComponent<Image>();
+            SetRounded(background, rounded, 8f);
+            background.color = LitWall;
+            LayoutElement element = buttonObject.GetComponent<LayoutElement>();
+            element.preferredWidth = (PanelWidth - 48f - 12f) * 0.5f;
+            element.preferredHeight = DoorButtonHeight;
+
+            TMP_Text text = CreateText(background.rectTransform, "Text", label, 24f, CarpetEspresso);
+            UIBuilder.Stretch(text.rectTransform, Vector2.zero, Vector2.zero);
+
+            Button button = buttonObject.GetComponent<Button>();
+            button.targetGraphic = background;
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             return button;
         }
