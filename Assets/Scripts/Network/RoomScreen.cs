@@ -22,6 +22,9 @@ namespace OverCleaning.Network
         [SerializeField] private Button _copyCodeButton;
         [SerializeField] private Button _leaveButton;
 
+        [Tooltip("소파에 앉아 쉬는 동안 숨길 패널.")]
+        [SerializeField] private GameObject _panel;
+
         private ISession _session;
         private Coroutine _copyFeedback;
 
@@ -58,6 +61,8 @@ namespace OverCleaning.Network
             _session.PlayerJoined -= OnPlayerChanged;
             _session.PlayerHasLeft -= OnPlayerChanged;
         }
+
+        private void Update() => _panel.SetActive(OverCleaning.Lobby.Chair.LocalResting == null);
 
         private void OnPlayerChanged(string playerId) => Refresh();
 

@@ -25002,6 +25002,7 @@ MonoBehaviour:
   _playerListText: {fileID: 1533106237}
   _copyCodeButton: {fileID: 464360610}
   _leaveButton: {fileID: 2005114928}
+  _panel: {fileID: 2133488282}
 --- !u!4 &1463250797
 Transform:
   m_ObjectHideFlags: 0
