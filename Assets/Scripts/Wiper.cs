@@ -28,7 +28,9 @@ namespace OverCleaning.InGame
         [SerializeField] private Transform _wipePoint;
         [Tooltip("닦는 판정을 보는 쪽으로 이만큼(m) 앞으로 민다. 바닥 얼룩(물걸레)일 때, " +
                  "몸이 물웅덩이에 들어서기 전에 앞에서 먼저 닦여 미끄러져 넘어지는 일이 준다.")]
-        [Min(0f)] [SerializeField] private float _wipeForwardOffset = 0.6f;
+        [Min(0f)] [SerializeField] private float _wipeForwardOffset = 0.85f;
+        [Tooltip("바닥 걸레(물걸레)일 때 걸레 머리를 앞으로 숙이는 각도(도). 앞쪽을 눌러 닦는 느낌을 준다.")]
+        [Min(0f)] [SerializeField] private float _forwardTilt = 14f;
         [Min(0.1f)] [SerializeField] private float _wipeRadius = 1.2f;
         [Tooltip("물걸레 전용. 이만큼(m) 문지를 때마다 근처 얼룩을 한 번씩 닦는다. 클수록 힘들다.")]
         [Min(0.1f)] [SerializeField] private float _rubDistancePerWipe = 1.3f;
@@ -48,11 +50,22 @@ namespace OverCleaning.InGame
         /// 든 사람은 걸레가 실제로 향한 쪽을 본다. 걸레가 부드럽게 도는 동안
         /// 몸도 같이 따라 돌아, 몸만 먼저 홱 돌아 보이지 않는다.
         /// </summary>
-        public override Vector3 HeldFacingDirection => transform.forward;
+        public override Vector3 HeldFacingDirection => WipeForward;
+
+        /// <summary>걸레를 앞으로 숙여도 바닥면에 평평한 앞 방향. 닦는 자리와 바라보기에 쓴다.</summary>
+        private Vector3 WipeForward
+        {
+            get
+            {
+                Vector3 forward = transform.forward;
+                forward.y = 0f;
+                return forward.sqrMagnitude > 0.000001f ? forward.normalized : transform.forward;
+            }
+        }
 
         private Vector3 WipePosition =>
             (_wipePoint != null ? _wipePoint.position : transform.position) +
-            transform.forward * _wipeForwardOffset;
+            WipeForward * _wipeForwardOffset;
 
         /// <summary>창문 얼룩만 연타로 닦는다. 바닥 얼룩은 문질러야 한다.</summary>
         private bool IsTapMode => _targetKind == GrimeKind.Window;
@@ -82,6 +95,9 @@ namespace OverCleaning.InGame
                 return;
 
             Quaternion target = Quaternion.LookRotation(facingDirection, Vector3.up);
+            // 바닥 걸레는 머리를 앞으로 숙여 앞쪽을 눌러 닦는 느낌을 준다. 창문닦이는 그대로 선다.
+            if (!IsTapMode && _forwardTilt > 0f)
+                target *= Quaternion.Euler(_forwardTilt, 0f, 0f);
             float alpha = 1f - Mathf.Exp(-_aimSmoothing * Time.fixedDeltaTime);
             transform.rotation = Quaternion.Slerp(transform.rotation, target, alpha);
         }
