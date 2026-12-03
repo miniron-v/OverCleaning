@@ -18,6 +18,6 @@ namespace OverCleaning.Lobby
 
         public string Prompt => "엘리베이터 부르기";
 
-        public void Interact() => _elevator.Request(_floor);
+        public void Interact() => _elevator.Call(_floor);
     }
 }
