@@ -28,8 +28,12 @@ namespace OverCleaning.Lobby
 
         private readonly NetworkVariable<ulong> _occupant = new NetworkVariable<ulong>(NoOccupant);
         private NetworkObject _seatedPlayer;
-        private GUIStyle _boxStyle;
-        private GUIStyle _buttonStyle;
+
+        /// <summary>이 기기의 플레이어가 앉아 캐릭터를 고르고 있는 의자. 없으면 null.</summary>
+        public static Chair LocalCharacterSelect { get; private set; }
+
+        public PlayerCharacter SeatedCharacter =>
+            _seatedPlayer != null && _seatedPlayer.TryGetComponent(out PlayerCharacter character) ? character : null;
 
         public bool CanInteract => IsSpawned && (_occupant.Value == NoOccupant || IsLocalSeated);
 
@@ -53,6 +57,13 @@ namespace OverCleaning.Lobby
             _occupant.OnValueChanged -= OnOccupantChanged;
             if (IsServer && NetworkManager != null)
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+        }
+
+        public override void OnDestroy()
+        {
+            if (LocalCharacterSelect == this)
+                LocalCharacterSelect = null;
+            base.OnDestroy();
         }
 
         public void Interact() => ToggleSeatRpc();
@@ -84,6 +95,11 @@ namespace OverCleaning.Lobby
                 : FindPlayer(_occupant.Value);
             if (_seatedPlayer != null)
                 SetSeated(_seatedPlayer, true);
+
+            if (_opensCharacterSelect && _seatedPlayer != null && IsLocalSeated)
+                LocalCharacterSelect = this;
+            else if (LocalCharacterSelect == this)
+                LocalCharacterSelect = null;
         }
 
         /// <summary>GetPlayerNetworkObject는 클라이언트에서 남의 플레이어를 찾지 못해 스폰 목록에서 직접 찾는다.</summary>
@@ -124,40 +140,6 @@ namespace OverCleaning.Lobby
                 playerBody.position = position;
             if (player.TryGetComponent(out NetworkTransform networkTransform))
                 networkTransform.Teleport(position, player.transform.rotation, player.transform.localScale);
-        }
-
-        private void OnGUI()
-        {
-            if (!_opensCharacterSelect || !IsLocalSeated || _seatedPlayer == null || !_seatedPlayer.TryGetComponent(out PlayerCharacter character))
-                return;
-
-            // 크기는 확대(GUI.matrix) 없이 값으로 정한다. 처음 화면(360×200, 기본 글자 13, 기본 여백 4)의 두 배다.
-            const float width = 720f;
-            const float height = 400f;
-            const float buttonWidth = 200f;
-            const float buttonHeight = 120f;
-            const float buttonGap = 20f;
-            const float buttonBottomMargin = 60f;
-            const int fontSize = 26;
-            const int padding = 8;
-
-            _boxStyle ??= new GUIStyle(GUI.skin.box) { fontSize = fontSize, padding = new RectOffset(padding, padding, padding, padding) };
-            _buttonStyle ??= new GUIStyle(GUI.skin.button) { fontSize = fontSize };
-
-            float left = (Screen.width - width) * 0.5f;
-            float top = (Screen.height - height) * 0.5f;
-            GUI.Box(new Rect(left, top, width, height), "컴퓨터\n\n캐릭터 선택", _boxStyle);
-
-            float rowWidth = character.Count * buttonWidth + (character.Count - 1) * buttonGap;
-            float buttonLeft = left + (width - rowWidth) * 0.5f;
-            float buttonTop = top + height - buttonHeight - buttonBottomMargin;
-            for (int index = 0; index < character.Count; index++)
-            {
-                Rect button = new Rect(buttonLeft + index * (buttonWidth + buttonGap), buttonTop, buttonWidth, buttonHeight);
-                bool isSelected = index == PlayerCharacter.LocalIndex;
-                if (GUI.Toggle(button, isSelected, character.GetName(index), _buttonStyle) && !isSelected)
-                    PlayerCharacter.LocalIndex = index;
-            }
         }
     }
 }
