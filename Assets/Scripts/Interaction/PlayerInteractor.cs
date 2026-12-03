@@ -91,8 +91,9 @@ namespace OverCleaning.Interaction
 
         private void OnGUI()
         {
-            // 캐릭터 선택 화면은 키 안내를 직접 그린다.
-            if (_target == null || OverCleaning.Lobby.Chair.LocalCharacterSelect != null)
+            // 캐릭터 선택 화면은 키 안내를 직접 그리고, 소파에 앉아 쉬는 동안에는 안내를 숨긴다.
+            if (_target == null || OverCleaning.Lobby.Chair.LocalCharacterSelect != null ||
+                OverCleaning.Lobby.Chair.LocalResting != null)
                 return;
 
             // 키가 셔플되어도 맞는 안내가 나오도록 실제 바인딩에서 이름을 읽는다.

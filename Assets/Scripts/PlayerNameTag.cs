@@ -33,9 +33,10 @@ namespace OverCleaning.InGame
 
         private void OnGUI()
         {
-            // 캐릭터 선택·단계 선택 화면이 덮는 동안에는 이름이 그 위로 떠 보이지 않게 숨긴다.
+            // 캐릭터 선택·단계 선택 화면이 덮는 동안에는 이름이 그 위로 떠 보이지 않게 숨기고, 소파에 앉아 쉬는 동안에도 숨긴다.
             if (_score == null || !_score.IsSpawned ||
                 OverCleaning.Lobby.Chair.LocalCharacterSelect != null ||
+                OverCleaning.Lobby.Chair.LocalResting != null ||
                 OverCleaning.Lobby.StageSelectPanel.IsModalCovering)
                 return;
             // 호텔의 다른 층에 있어 캐릭터를 그리지 않으면 이름도 띄우지 않는다.

@@ -53,7 +53,7 @@ namespace OverCleaning.EditorTools
 
             UIBuilder.CreateEventSystem();
             SpawnerBuilder.CreateIfMissing();
-            AssignReferences(roomScreen, roomCode, copyButton, playerList, leaveButton);
+            AssignReferences(roomScreen, panel.gameObject, roomCode, copyButton, playerList, leaveButton);
 
             Undo.RegisterCreatedObjectUndo(canvas.gameObject, "Build Room Screen UI");
             EditorSceneManager.MarkSceneDirty(roomScreen.gameObject.scene);
@@ -71,10 +71,11 @@ namespace OverCleaning.EditorTools
             panel.localScale = Vector3.one * PanelScale;
         }
 
-        private static void AssignReferences(RoomScreen roomScreen, TMP_Text roomCode, Button copyButton,
-            TMP_Text playerList, Button leaveButton)
+        private static void AssignReferences(RoomScreen roomScreen, GameObject panel, TMP_Text roomCode,
+            Button copyButton, TMP_Text playerList, Button leaveButton)
         {
             SerializedObject serialized = new SerializedObject(roomScreen);
+            serialized.FindProperty("_panel").objectReferenceValue = panel;
             serialized.FindProperty("_roomCodeText").objectReferenceValue = roomCode;
             serialized.FindProperty("_copyCodeButton").objectReferenceValue = copyButton;
             serialized.FindProperty("_playerListText").objectReferenceValue = playerList;
