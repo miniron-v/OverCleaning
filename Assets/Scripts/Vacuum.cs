@@ -26,6 +26,13 @@ namespace OverCleaning.InGame
         [Tooltip("보는 쪽으로 도는 속도(도/초). 벽에 막히면 그 앞에서 멈춘다.")]
         [Min(30f)] [SerializeField] private float _turnSpeed = 420f;
 
+        [Header("좁은 틈 통과")]
+        [Tooltip("켜면, 청소기가 벽에 걸려 더 돌지 못할 때 걸린 곳을 축 삼아 청소기를 틈과 나란히 돌리고 " +
+                 "든 사람을 그 틈을 따라 밀어, 좁은 틈을 자연스럽게 빠져나가게 한다.")]
+        [SerializeField] private bool _threadNarrowGaps = true;
+        [Tooltip("틈을 따라 밀어 주는 세기(m/s). 든 사람이 벽을 파고들며 밀 때만 작동한다. 클수록 적극적으로 비집고 든다.")]
+        [Min(0f)] [SerializeField] private float _gapThreadAssist = 2.5f;
+
         /// <summary>서버가 정한다. 먼지통에 든 확정 수량. 모두가 같은 숫자를 본다.</summary>
         private readonly NetworkVariable<int> _storedDust = new NetworkVariable<int>();
 
@@ -151,13 +158,99 @@ namespace OverCleaning.InGame
             const float SubStepDegrees = 4f;
             int steps = Mathf.Max(1, Mathf.CeilToInt(turn / SubStepDegrees));
             float padding = reach * (turn / steps) * Mathf.Deg2Rad;
+            bool blocked = false;
             for (int step = 1; step <= steps; step++)
             {
                 Quaternion candidate = Quaternion.Slerp(start, reachable, (float)step / steps);
                 if (OverlapsObstacle(candidate, halfExtents, centerOffset, padding))
+                {
+                    blocked = true;
                     break;
+                }
                 transform.rotation = candidate;
             }
+
+            // 벽에 걸려 보는 쪽으로 더 돌지 못하면, 걸린 곳을 축 삼아 청소기를 틈과 나란히 돌리고
+            // 든 사람을 그 틈을 따라 밀어, 좁은 틈을 비집고 빠져나가게 한다.
+            if (blocked && _threadNarrowGaps)
+                ThreadThroughGap(facingDirection, halfExtents, centerOffset);
+        }
+
+        /// <summary>
+        /// 좁은 틈에 걸렸을 때 자연스럽게 통과시킨다. 걸린 벽의 법선을 구해,
+        /// (1) 청소기를 틈과 나란한 쪽으로 돌려 틈을 가로막던 각을 풀고,
+        /// (2) 든 사람의 속도에서 벽을 파고드는 성분은 빼고(미끄러짐) 틈을 따라 밀어 준다.
+        /// 걸린 곳이 축이 되어 사람과 청소기가 함께 돌며 틈을 지나는 모습이 된다.
+        /// 든 사람이 벽을 파고들며 밀고 있을 때만 작동해, 서 있는 사람을 밀지 않는다.
+        /// </summary>
+        private void ThreadThroughGap(Vector3 facingDirection, Vector3 halfExtents, Vector3 centerOffset)
+        {
+            if (HolderBody == null || HolderBody.isKinematic)
+                return;
+            if (!TryGetObstacleNormal(halfExtents, centerOffset, out Vector3 normal))
+                return;
+
+            // 틈은 벽과 나란하다. 가려는 방향을 벽면에 투영해 틈을 따라가는 방향을 얻는다.
+            Vector3 along = facingDirection - normal * Vector3.Dot(facingDirection, normal);
+            along.y = 0f;
+            if (along.sqrMagnitude < 0.0001f)
+                return;
+            along.Normalize();
+
+            // 벽을 파고드는 속도가 있을 때만(=틈 쪽으로 밀고 있을 때만) 통과를 돕는다.
+            Vector3 velocity = HolderBody.linearVelocity;
+            float intoWall = Vector3.Dot(velocity, normal);
+            if (intoWall > -0.1f)
+                return;
+
+            // 1) 청소기를 틈과 나란히 돌린다. 틈을 가로막던 긴 몸이 틈을 따라 선다.
+            Quaternion alignTarget = Quaternion.LookRotation(along, Vector3.up);
+            Quaternion aligned = Quaternion.RotateTowards(
+                transform.rotation, alignTarget, _turnSpeed * Time.fixedDeltaTime);
+            if (!OverlapsObstacle(aligned, halfExtents, centerOffset, 0f))
+                transform.rotation = aligned;
+
+            // 2) 벽을 파고드는 성분은 빼고(미끄러짐) 틈을 따라 민다. 이미 틈을 따라 충분히
+            //    가고 있으면 더 밀지 않는다.
+            velocity -= normal * intoWall;
+            float alongSpeed = Vector3.Dot(velocity, along);
+            if (alongSpeed < _gapThreadAssist)
+                velocity += along * (_gapThreadAssist - alongSpeed);
+            HolderBody.linearVelocity = new Vector3(velocity.x, HolderBody.linearVelocity.y, velocity.z);
+        }
+
+        /// <summary>
+        /// 지금 자세에서 청소기 상자가 걸린 벽의 밀어내는 방향(수평 법선)을 구한다.
+        /// 상자를 조금 부풀려 가까운 장애물을 찾고, 그 겉면에서 상자 중심으로 향하는 쪽을
+        /// 법선으로 삼아 평균 낸다. 찾지 못하면 거짓.
+        /// </summary>
+        private bool TryGetObstacleNormal(Vector3 halfExtents, Vector3 centerOffset, out Vector3 normal)
+        {
+            normal = Vector3.zero;
+            Vector3 pivotPosition = HolderBody.position + HolderBody.rotation * transform.localPosition;
+            Quaternion rotation = transform.rotation;
+            Vector3 center = pivotPosition + rotation * centerOffset;
+
+            // 아직 닿기 직전이라 겹치지 않을 수 있으므로 상자를 살짝 부풀려 가까운 벽을 잡는다.
+            Vector3 probeExtents = halfExtents + new Vector3(0.12f, 0f, 0.12f);
+            int count = Physics.OverlapBoxNonAlloc(center, probeExtents, _overlapBuffer,
+                rotation, _obstacleLayers, QueryTriggerInteraction.Ignore);
+            for (int index = 0; index < count && index < _overlapBuffer.Length; index++)
+            {
+                Collider other = _overlapBuffer[index];
+                if (IsIgnoredCollider(other, HolderBody))
+                    continue;
+                Vector3 surface = other.ClosestPoint(center);
+                Vector3 away = center - surface;
+                away.y = 0f;
+                if (away.sqrMagnitude > 0.000001f)
+                    normal += away.normalized;
+            }
+
+            if (normal.sqrMagnitude < 0.000001f)
+                return false;
+            normal.Normalize();
+            return true;
         }
 
         /// <summary>먼지를 버리는 동안 흡입을 멈춰 둔다.</summary>
@@ -418,12 +511,15 @@ namespace OverCleaning.InGame
             float progress = _emptyStartCount.Value > 0
                 ? 1f - (float)_storedDust.Value / _emptyStartCount.Value
                 : 1f;
-            float left = screenPosition.x - 85f;
-            float top = Screen.height - screenPosition.y - 46f;
+            float uiScale = HudStyle.UiScale;
+            float left = screenPosition.x / uiScale - 85f;
+            float top = (Screen.height - screenPosition.y) / uiScale - 46f;
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             HudStyle.Panel(new Rect(left, top, 170f, 46f));
             GUI.Label(new Rect(left + 14f, top + 8f, 142f, 16f), "먼지통 비우는 중...",
                 HudStyle.BodyStyle);
             HudStyle.Bar(new Rect(left + 14f, top + 28f, 142f, 8f), progress, HudStyle.Good);
+            GUI.matrix = previousMatrix;
         }
 
         private void OnDrawGizmosSelected()

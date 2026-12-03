@@ -72,6 +72,9 @@ namespace OverCleaning.EditorTools
                 grimeField = CreateField<GrimeField>("Grime Field", "_spots", spots.ToArray());
             }
 
+            // 청소기를 들고 좁은 틈·넓은 곳 통과를 시험하는 구역. 이미 있으면 그대로 둔다.
+            BuildGapTestArea();
+
             DustField dustField = Object.FindFirstObjectByType<DustField>();
             CopyStageObjects(scene, grimeField, dustField);
 
@@ -177,6 +180,75 @@ namespace OverCleaning.EditorTools
             tmp.fontSize = 8f;
             tmp.alignment = TextAlignmentOptions.Center;
             tmp.rectTransform.sizeDelta = new Vector2(8f, 2f);
+        }
+
+        // ---------- 좁은 틈·넓은 곳 통과 시험 구역 ----------
+
+        /// <summary>
+        /// 다섯 구역 동쪽에 통과 시험 구역을 붙인다. 소파 구역(5구역)과 맞닿은 동쪽 벽을
+        /// 바깥으로 밀어 통로를 열고, 그 너머에 넓은 바닥을 깐다. 가운데에는 폭이 다른
+        /// 틈(1.6·1.3·1.0·0.85m)이 뚫린 가로벽을 세워, 청소기를 들고 좁은 틈을 비집고
+        /// 지나는 동작을 시험한다. 틈 사이로 못 지나가면 너비를 넓혀 보며 감을 잡는다.
+        /// 남쪽 절반과 동쪽 끝 한 칸은 벽이 없어 넓은 곳의 움직임과 견줄 수 있다.
+        /// </summary>
+        private static void BuildGapTestArea()
+        {
+            if (GameObject.Find("Gap Test") != null)
+                return;
+
+            const float areaWest = ZoneWidth * ZoneCount; // 기존 다섯 구역의 동쪽 끝(=40)
+            const float areaWidth = 16f;
+            float areaEast = areaWest + areaWidth;
+            float centerX = areaWest + areaWidth * 0.5f;
+
+            var root = new GameObject("Gap Test");
+
+            // 넓은 바닥.
+            Material floorMaterial = EnsureMaterial("GapZone", new Color(0.78f, 0.82f, 0.74f));
+            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            floor.name = "Gap Test Floor";
+            floor.transform.SetParent(root.transform);
+            floor.transform.position = new Vector3(centerX, -0.1f, ZoneDepth * 0.5f);
+            floor.transform.localScale = new Vector3(areaWidth, 0.2f, ZoneDepth);
+            floor.GetComponent<Renderer>().sharedMaterial = floorMaterial;
+
+            // 5구역과 맞닿은 동쪽 벽을 새 구역 바깥으로 밀어 통로를 연다.
+            GameObject eastWall = GameObject.Find("Wall East");
+            if (eastWall != null)
+                eastWall.transform.position = new Vector3(areaEast + 0.15f, 0.6f, ZoneDepth * 0.5f);
+
+            // 새 구역을 둘러 낮은 벽을 둘러 청소기가 떨어지지 않게 한다(동쪽 벽은 위에서 옮겼다).
+            Material wallMaterial = EnsureMaterial("TestWall", new Color(0.55f, 0.55f, 0.58f));
+            CreateWall("Gap Wall North", new Vector3(centerX, 0.6f, ZoneDepth + 0.15f),
+                new Vector3(areaWidth, 1.2f, 0.3f), wallMaterial).SetParent(root.transform);
+            CreateWall("Gap Wall South", new Vector3(centerX, 0.6f, -0.15f),
+                new Vector3(areaWidth, 1.2f, 0.3f), wallMaterial).SetParent(root.transform);
+
+            // 가운데 가로벽에 폭이 다른 틈을 낸다. 벽이 없는 조각 = 틈.
+            Material gapWallMaterial = EnsureMaterial("GapWall", new Color(0.62f, 0.6f, 0.66f));
+            const float barrierZ = ZoneDepth * 0.5f;
+            float[] gapCenters = { areaWest + 3f, areaWest + 6.5f, areaWest + 9.5f, areaWest + 12f };
+            float[] gapWidths = { 1.6f, 1.3f, 1.0f, 0.85f };
+
+            // 틈 사이와 양 끝을 벽으로 채운다. 마지막 틈 동쪽은 벽 없이 열어 넓은 통로로 둔다.
+            float cursor = areaWest;
+            for (int index = 0; index < gapCenters.Length; index++)
+            {
+                float gapStart = gapCenters[index] - gapWidths[index] * 0.5f;
+                if (gapStart > cursor + 0.05f)
+                {
+                    float segCenter = (cursor + gapStart) * 0.5f;
+                    CreateWall($"Gap Barrier {index}", new Vector3(segCenter, 0.6f, barrierZ),
+                        new Vector3(gapStart - cursor, 1.2f, 0.3f), gapWallMaterial).SetParent(root.transform);
+                }
+                cursor = gapCenters[index] + gapWidths[index] * 0.5f;
+
+                CreateLabel($"{gapWidths[index]:0.00}m",
+                    new Vector3(gapCenters[index], 1.8f, barrierZ + 0.6f));
+            }
+
+            CreateLabel("좁은 틈 통과 시험 (동쪽 끝은 넓게 열림)",
+                new Vector3(centerX, 2.4f, ZoneDepth - 2f));
         }
 
         // ---------- 물려받은 뼈대 재배치 ----------
