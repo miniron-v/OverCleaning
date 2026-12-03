@@ -33,8 +33,10 @@ namespace OverCleaning.InGame
 
         private void OnGUI()
         {
-            // 캐릭터 선택 화면이 덮는 동안에는 이름만 그 위에 떠 보이지 않게 숨긴다.
-            if (_score == null || !_score.IsSpawned || OverCleaning.Lobby.Chair.LocalCharacterSelect != null)
+            // 캐릭터 선택·단계 선택 화면이 덮는 동안에는 이름이 그 위로 떠 보이지 않게 숨긴다.
+            if (_score == null || !_score.IsSpawned ||
+                OverCleaning.Lobby.Chair.LocalCharacterSelect != null ||
+                OverCleaning.Lobby.StageSelectPanel.IsModalCovering)
                 return;
             if (_statusCamera == null)
                 _statusCamera = Camera.main;
