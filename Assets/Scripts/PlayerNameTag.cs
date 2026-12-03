@@ -15,8 +15,12 @@ namespace OverCleaning.InGame
 
         [Tooltip("이름이 떠 있는 높이. 기절 별보다 위에 둔다.")]
         [SerializeField] private float _height = 2.6f;
-        [Tooltip("이름 글자 크기(px). 기본 라벨(13)보다 크게 둔다.")]
+        [Tooltip("이름 글자 크기(px, 기준 1080p). 기본 라벨(13)보다 크게 둔다. 화면 해상도에 맞춰 커진다.")]
         [Min(8)] [SerializeField] private int _fontSize = 20;
+        [Tooltip("이름표가 한 줄로 넘지 않을 최대 너비(px, 기준 1080p). 이보다 길면 글자를 줄여 한 줄에 맞춘다.")]
+        [Min(40)] [SerializeField] private float _maxWidth = 220f;
+        [Tooltip("아무리 길어도 이보다 작게는 줄이지 않는 글자 크기(px).")]
+        [Min(6)] [SerializeField] private int _minFontSize = 11;
 
         private PlayerScore _score;
         private Camera _statusCamera;
@@ -46,12 +50,30 @@ namespace OverCleaning.InGame
             {
                 alignment = TextAnchor.MiddleCenter,
                 fontStyle = FontStyle.Bold,
-                fontSize = _fontSize,
+                wordWrap = false,
+                clipping = TextClipping.Overflow,
             };
 
-            Rect rect = new Rect(screenPosition.x - 100f, Screen.height - screenPosition.y - _fontSize * 0.75f,
-                200f, _fontSize * 1.5f);
             string nickname = _score.Nickname;
+
+            // 긴 이름도 한 줄에 담기도록 글자를 줄인다. 기준 크기로 너비를 재어 최대 너비를
+            // 넘으면 그만큼 비례로 낮추되, 최소 크기 밑으로는 내리지 않는다.
+            _style.fontSize = _fontSize;
+            float textWidth = _style.CalcSize(new GUIContent(nickname)).x;
+            _style.fontSize = textWidth > _maxWidth
+                ? Mathf.Max(_minFontSize, Mathf.FloorToInt(_fontSize * _maxWidth / textWidth))
+                : _fontSize;
+
+            // 해상도에 맞춰 그린다. 기준 1080p에서 정한 크기가 QHD에서도 같은 비율로 보인다.
+            // 가상 화면 좌표(실제 픽셀 ÷ 배율)로 바꿔 머리 위 자리를 그대로 맞춘다.
+            float uiScale = HudStyle.UiScale;
+            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
+
+            float centerX = screenPosition.x / uiScale;
+            float centerY = (Screen.height - screenPosition.y) / uiScale;
+            float boxWidth = _maxWidth + 24f;
+            float boxHeight = _style.fontSize * 1.6f;
+            Rect rect = new Rect(centerX - boxWidth * 0.5f, centerY - boxHeight * 0.5f, boxWidth, boxHeight);
 
             // 밝은 바닥 위에서도 읽히도록 그림자를 깔고 쓴다.
             Color previousColor = GUI.color;
@@ -60,6 +82,7 @@ namespace OverCleaning.InGame
             GUI.color = _score.IsOwner ? MineColor : OthersColor;
             GUI.Label(rect, nickname, _style);
             GUI.color = previousColor;
+            GUI.matrix = previousMatrix;
         }
     }
 }

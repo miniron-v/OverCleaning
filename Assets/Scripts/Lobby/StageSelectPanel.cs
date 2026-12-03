@@ -67,6 +67,27 @@ namespace OverCleaning.Lobby
             _closeButton.onClick.AddListener(_selection.RequestClose);
             _startButton.onClick.AddListener(_selection.RequestStartStage);
             _selection.StateChanged += Refresh;
+
+            // 동적으로 들어오는 이름이 패널을 뚫지 않게, 한 줄로 고정하고 길면 글자를 줄여 맞춘다.
+            ConfigureDynamicLabel(_controllerText);
+            ConfigureDynamicLabel(_stageNameText);
+            ConfigureDynamicLabel(_minimizedStageNameText);
+        }
+
+        /// <summary>
+        /// 동적으로 바뀌는 이름(닉네임·스테이지 이름)을 한 줄에 고정한다. 길어지면 글자를 줄여
+        /// 맞추고, 최소 크기로도 넘치면 …로 잘라 패널을 뚫고 나가지 않게 한다.
+        /// </summary>
+        private static void ConfigureDynamicLabel(TMP_Text text)
+        {
+            if (text == null)
+                return;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.overflowMode = TextOverflowModes.Ellipsis;
+            float baseSize = text.fontSize;
+            text.enableAutoSizing = true;
+            text.fontSizeMax = baseSize;
+            text.fontSizeMin = Mathf.Max(8f, baseSize * 0.55f);
         }
 
         private void Start()
