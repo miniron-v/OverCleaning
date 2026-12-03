@@ -62,15 +62,8 @@ namespace OverCleaning.Lobby
         {
             NetworkManager manager = NetworkManager.Singleton;
             NetworkObject player = manager != null && manager.LocalClient != null ? manager.LocalClient.PlayerObject : null;
-            if (player == null || _elevator == null || !_elevator.IsSpawned)
-                return false;
-            for (int floor = 0; floor < _elevator.FloorCount; floor++)
-            {
-                if (_elevator.IsInsideCar(floor, player.transform.position))
-                    return true;
-            }
-
-            return false;
+            return player != null && _elevator != null && _elevator.IsSpawned &&
+                   _elevator.IsInsideCar(player.transform.position);
         }
 
         private void ReadNumberKeys()
