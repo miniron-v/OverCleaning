@@ -9,7 +9,7 @@ namespace OverCleaning.EditorTools
 {
     /// <summary>
     /// 엘리베이터 칸 안에서 뜨는 조작반을 룸 Canvas에 만든다.
-    /// 실제 엘리베이터 조작반처럼 세로 판 위에 층 표시창, 그 아래로 위층부터 둥근 층 버튼, 맨 아래에 열림·닫힘 버튼을 둔다.
+    /// 실제 엘리베이터 조작반처럼 세로 판 위에 층 표시창, 그 아래로 위층부터 둥근 층 버튼, 맨 아래에 열림·닫힘 기호 버튼을 둔다.
     /// 층 수는 씬의 엘리베이터를 따른다.
     /// </summary>
     internal static class ElevatorPanelBuilder
@@ -90,8 +90,8 @@ namespace OverCleaning.EditorTools
             RectTransform doorRow = UIBuilder.CreateRow(panel, "Door Buttons", DoorButtonHeight);
             doorRow.sizeDelta = new Vector2(PanelWidth - 48f, DoorButtonHeight);
             doorRow.GetComponent<HorizontalLayoutGroup>().spacing = 12f;
-            Button openButton = CreateDoorButton(doorRow, "Open", "열림", rounded);
-            Button closeButton = CreateDoorButton(doorRow, "Close", "닫힘", rounded);
+            Button openButton = CreateDoorButton(doorRow, "Open", "◀|▶", rounded);
+            Button closeButton = CreateDoorButton(doorRow, "Close", "▶|◀", rounded);
 
             var serialized = new SerializedObject(screenObject.GetComponent<ElevatorControlPanel>());
             serialized.FindProperty("_openButton").objectReferenceValue = openButton;
@@ -142,7 +142,7 @@ namespace OverCleaning.EditorTools
             return button;
         }
 
-        /// <summary>문 열림·닫힘 버튼. 층 버튼과 헷갈리지 않게 둥근 네모로 만든다.</summary>
+        /// <summary>실제 엘리베이터처럼 ◀|▶(열림)·▶|◀(닫힘) 기호를 쓴 문 버튼. 층 버튼과 헷갈리지 않게 둥근 네모로 만든다.</summary>
         private static Button CreateDoorButton(RectTransform parent, string name, string label, Sprite rounded)
         {
             GameObject buttonObject = new GameObject(name, typeof(Image), typeof(Button), typeof(LayoutElement));
