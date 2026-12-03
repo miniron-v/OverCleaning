@@ -64,7 +64,8 @@ namespace OverCleaning.Lobby
         {
             if (_indicatorRenderer == null)
                 return;
-            bool isSelecting = _selection != null && _selection.IsOpen;
+            // 문마다 같은 선택 상태를 보므로, 지금 고르는 스테이지가 이 문의 것일 때만 켠다.
+            bool isSelecting = _selection != null && _selection.IsOpen && _selection.CurrentStage == _stage;
             _indicatorRenderer.GetPropertyBlock(_indicatorProperties);
             _indicatorProperties.SetColor(BaseColorId, isSelecting ? _selectingColor : _idleColor);
             _indicatorRenderer.SetPropertyBlock(_indicatorProperties);
