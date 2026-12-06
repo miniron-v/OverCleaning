@@ -4,7 +4,6 @@ using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using OverCleaning.Network;
-using OverCleaning.Stages;
 
 namespace OverCleaning.InGame
 {
@@ -46,6 +45,7 @@ namespace OverCleaning.InGame
         [SerializeField] private TimeUpBanner _timeUpBanner;
         [Tooltip("판이 끝난 뒤 남길 리뷰. 비우면 리뷰 없이 결과만 보여 준다.")]
         [SerializeField] private ReviewBook _reviewBook;
+        [SerializeField] private ReviewCard _reviewCard;
 
         /// <summary>서버가 판이 끝날 때 적는다. 리뷰의 별점, 리뷰 쓴 손님 번호, 내용.</summary>
         private readonly NetworkVariable<int> _reviewStars = new NetworkVariable<int>();
@@ -74,6 +74,9 @@ namespace OverCleaning.InGame
 
         /// <summary>이 기기에서 시간이 다한 것을 본 시각.</summary>
         private float _timeUpStartTime;
+
+        /// <summary>이 기기에서 리뷰 카드를 띄웠는가. 결과가 보이는 순간 한 번만 띄운다.</summary>
+        private bool _isReviewShown;
 
         private RoundState State => (RoundState)_state.Value;
 
@@ -280,6 +283,27 @@ namespace OverCleaning.InGame
 
             if (State == RoundState.Failed && !IsShowingTimeUp)
                 _timeUpBanner.Hide();
+
+            bool isShowingResult = (State == RoundState.Cleared || State == RoundState.Failed) && !IsShowingTimeUp;
+            if (isShowingResult && HasReview && !_isReviewShown)
+                ShowReview();
+        }
+
+        private bool HasReview => _reviewBook != null && _reviewCard != null;
+
+        private void ShowReview()
+        {
+            _isReviewShown = true;
+            string nickname = "";
+            Texture2D portrait = null;
+            if (_reviewBook.ReviewerCount > 0)
+            {
+                ReviewBook.Reviewer reviewer = _reviewBook.GetReviewer(_reviewerIndex.Value);
+                nickname = reviewer.Nickname;
+                portrait = reviewer.Portrait;
+            }
+
+            _reviewCard.Show(nickname, portrait, _reviewStars.Value, _reviewComment.Value.ToString());
         }
 
         /// <summary>
@@ -322,31 +346,8 @@ namespace OverCleaning.InGame
             }
         }
 
-        /// <summary>결과 화면에서 리뷰가 차지하는 높이.</summary>
-        private const float ReviewHeight = 130f;
-
-        /// <summary>프로필 사진, 닉네임, 별점, 내용 순으로 리뷰를 그린다.</summary>
-        private void DrawReview(Rect area)
-        {
-            const float portraitSize = 48f;
-            if (_reviewBook.ReviewerCount > 0)
-            {
-                ReviewBook.Reviewer reviewer = _reviewBook.GetReviewer(_reviewerIndex.Value);
-                if (reviewer.Portrait != null)
-                    GUI.DrawTexture(new Rect(area.x, area.y, portraitSize, portraitSize),
-                        reviewer.Portrait, ScaleMode.ScaleToFit, true);
-                GUI.Label(new Rect(area.x + portraitSize + 10f, area.y + 2f, area.width, 20f),
-                    reviewer.Nickname, HudStyle.BodyStyle);
-            }
-
-            string stars = new string('★', _reviewStars.Value) +
-                new string('☆', StageDefinition.MaxStars - _reviewStars.Value);
-            GUI.Label(new Rect(area.x + portraitSize + 10f, area.y + 24f, area.width, 20f),
-                $"<color=#{HudStyle.AccentHex}>{stars}</color>", HudStyle.BodyStyle);
-
-            GUI.Label(new Rect(area.x, area.y + portraitSize + 8f, area.width, area.height - portraitSize - 8f),
-                _reviewComment.Value.ToString(), new GUIStyle(HudStyle.BodyStyle) { wordWrap = true });
-        }
+        /// <summary>리뷰 카드가 화면 위쪽 절반을 쓰므로, 결과판은 가운데에서 이만큼 아래부터 그린다.</summary>
+        private const float BelowReviewGap = 16f;
 
         private void DrawResultDashboard()
         {
@@ -354,9 +355,11 @@ namespace OverCleaning.InGame
             PlayerScore[] scores = FindObjectsByType<PlayerScore>(FindObjectsSortMode.None);
             System.Array.Sort(scores, (left, right) => left.OwnerClientId.CompareTo(right.OwnerClientId));
 
-            float height = 158f + scores.Length * 26f + (_reviewBook != null ? ReviewHeight : 0f);
+            float height = 158f + scores.Length * 26f;
             float panelLeft = (HudStyle.VirtualScreen.x - width) * 0.5f;
-            float panelTop = (HudStyle.VirtualScreen.y - height) * 0.5f;
+            float panelTop = HasReview
+                ? HudStyle.VirtualScreen.y * 0.5f + BelowReviewGap
+                : (HudStyle.VirtualScreen.y - height) * 0.5f;
             HudStyle.Panel(new Rect(panelLeft, panelTop, width, height));
 
             bool cleared = State == RoundState.Cleared;
@@ -379,9 +382,6 @@ namespace OverCleaning.InGame
                 GUI.Label(row, $"{score.CleanedDustCount}개{new string(' ', 10)}{score.CrashCount}회",
                     new GUIStyle(HudStyle.BodyStyle) { alignment = TextAnchor.MiddleRight });
             }
-
-            if (_reviewBook != null)
-                DrawReview(new Rect(panelLeft + 28f, panelTop + 92f + scores.Length * 26f, width - 56f, ReviewHeight));
 
             if (GUI.Button(new Rect(panelLeft + (width - 140f) * 0.5f, panelTop + height - 66f, 140f, 34f),
                     "확인"))
