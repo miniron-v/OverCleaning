@@ -45,6 +45,19 @@ namespace OverCleaning.InGame
             }
         }
 
+        /// <summary>남은 얼룩을 "Grime:종류"(예: Grime:Floor)별로 세어 더한다. 리뷰가 쓴다.</summary>
+        public void AddRemainingByKind(System.Collections.Generic.Dictionary<string, int> counts)
+        {
+            for (int index = 0; index < _spots.Length; index++)
+            {
+                if (_spots[index] == null || (IsBuilt && _remainingWipes[index] <= 0))
+                    continue;
+                string kind = $"Grime:{_spots[index].Kind}";
+                counts.TryGetValue(kind, out int count);
+                counts[kind] = count + 1;
+            }
+        }
+
         public override void OnNetworkSpawn()
         {
             if (IsServer && _remainingWipes.Count == 0)
