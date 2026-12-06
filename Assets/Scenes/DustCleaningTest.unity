@@ -12256,6 +12256,7 @@ MonoBehaviour:
   _gameScreen: {fileID: 1480306530}
   _timerBar: {fileID: 1710507389}
   _timeUpBanner: {fileID: 2071829580}
+  _reviewBook: {fileID: 11400000, guid: fe4adac952239b648b5372e2db2bacd6, type: 2}
 --- !u!1 &1496874482
 GameObject:
   m_ObjectHideFlags: 0
