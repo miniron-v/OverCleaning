@@ -15,6 +15,9 @@ namespace OverCleaning.InGame
         /// <summary>아직 서버가 시드를 정해주지 않았다는 뜻. 시드는 1 이상만 쓴다.</summary>
         private const int UnsetSeed = 0;
 
+        /// <summary>처음부터 깔려 있던 바닥 먼지의 출처. 출처를 따로 주지 않고 쏟은 먼지도 이것으로 친다.</summary>
+        public const string FloorDustOrigin = "Dust";
+
         [Tooltip("Map/Floor 아래에서 먼지를 생성할 바닥 Collider만 등록하세요. 이름은 검사하지 않습니다.")]
         [SerializeField] private Collider[] _floors = new Collider[0];
         [Range(0f, 1f)] [SerializeField] private float _clusterProbability = 0.8f;
@@ -54,6 +57,12 @@ namespace OverCleaning.InGame
 
         /// <summary>먼지마다 저절로 사라질 시각. 사라지지 않는 먼지는 무한대다.</summary>
         private float[] _expireTimes;
+
+        /// <summary>
+        /// 먼지마다 어디서 생겼는지. 판이 끝나고 리뷰가 남은 먼지를 출처별로 센다.
+        /// 쏟기는 모든 기기에서 같은 출처로 돌므로 이 값도 기기마다 같다.
+        /// </summary>
+        private string[] _origins;
 
         /// <summary>
         /// 쏟은 먼지에 붙일 다음 번호. 쏟기는 모든 기기에서 같은 시드로 같은 수만큼 도므로
@@ -360,6 +369,8 @@ namespace OverCleaning.InGame
             _dustIds = new int[capacity];
             _expireTimes = new float[capacity];
             System.Array.Fill(_expireTimes, float.PositiveInfinity);
+            _origins = new string[capacity];
+            System.Array.Fill(_origins, FloorDustOrigin);
             _renderBuffer = new ParticleSystem.Particle[capacity];
             _suctionStates = new SuctionState[capacity];
             RemainingDustCount = 0;
@@ -648,6 +659,7 @@ namespace OverCleaning.InGame
             _textureIndices[index] = _textureIndices[RemainingDustCount];
             _dustIds[index] = _dustIds[RemainingDustCount];
             _expireTimes[index] = _expireTimes[RemainingDustCount];
+            _origins[index] = _origins[RemainingDustCount];
             _suctionStates[index] = _suctionStates[RemainingDustCount];
             _suctionStates[RemainingDustCount] = default;
         }
@@ -676,6 +688,18 @@ namespace OverCleaning.InGame
             return count;
         }
 
+        /// <summary>남은 먼지를 출처별로 세어 더한다. 흡입 중인 먼지도 아직 남은 것으로 친다.</summary>
+        public void AddRemainingByOrigin(Dictionary<string, int> counts)
+        {
+            if (!HasDustArrays)
+                return;
+            for (int index = 0; index < RemainingDustCount; index++)
+            {
+                counts.TryGetValue(_origins[index], out int count);
+                counts[_origins[index]] = count + 1;
+            }
+        }
+
         /// <summary>월드 좌표 범위 내 먼지를 최대 지정 수량만큼 즉시 제거하고 실제 제거량을 반환합니다.</summary>
         public int RemoveDustInRange(Vector3 center, float radius, int maximumCount)
         {
@@ -701,9 +725,10 @@ namespace OverCleaning.InGame
         /// <summary>
         /// 쓰레기통이 넘어졌을 때처럼 먼지를 그 자리 주변 바닥에 다시 흩뿌리고 실제로 놓은 수를 반환합니다.
         /// 모아둔 먼지를 되돌리는 것이라 처음 만든 수보다 많아질 일은 없지만, 자리를 잡지 못한
-        /// 먼지는 그냥 사라집니다.
+        /// 먼지는 그냥 사라집니다. origin은 리뷰가 남은 먼지를 출처별로 셀 때 쓰는 이름입니다.
         /// </summary>
-        public int SpillDust(Vector3 center, float radius, int count, int seed, Texture2D texture = null)
+        public int SpillDust(Vector3 center, float radius, int count, int seed, Texture2D texture = null,
+            string origin = FloorDustOrigin)
         {
             if (!HasDustArrays || radius <= 0f || count <= 0)
                 return 0;
@@ -742,6 +767,7 @@ namespace OverCleaning.InGame
                 _expireTimes[RemainingDustCount] = _spilledDustLifetime > 0f
                     ? Time.time + _spilledDustLifetime
                     : float.PositiveInfinity;
+                _origins[RemainingDustCount] = origin;
                 _suctionStates[RemainingDustCount] = default;
                 RemainingDustCount++;
                 spilledCount++;

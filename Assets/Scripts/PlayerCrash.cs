@@ -246,7 +246,10 @@ namespace OverCleaning.InGame
             }
         }
 
-        /// <summary>털먼지는 모두의 바닥에 같은 자리로 흩어져야 한다. 시드로 맞춘다.</summary>
+        /// <summary>
+        /// 털먼지는 모두의 바닥에 같은 자리로 흩어져야 한다. 시드로 맞춘다.
+        /// 출처는 "Fur:캐릭터 이름"이다. 리뷰가 누구 털이 남았는지 말할 때 쓴다.
+        /// </summary>
         [Rpc(SendTo.Everyone)]
         private void SpillFurDustRpc(Vector3 center, int seed)
         {
@@ -255,7 +258,8 @@ namespace OverCleaning.InGame
             if (_dustField == null)
                 _dustField = FindFirstObjectByType<DustField>();
             if (_dustField != null)
-                _dustField.SpillDust(center, _furDustRadius, _furDustCount, seed, _furDustTexture);
+                _dustField.SpillDust(center, _furDustRadius, _furDustCount, seed, _furDustTexture,
+                    $"Fur:{GetComponent<PlayerCharacter>().CurrentName}");
         }
 
         private void OnGUI()

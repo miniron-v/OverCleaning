@@ -30,6 +30,9 @@ namespace OverCleaning.InGame
 
         public string GetName(int index) => _characters[index].Name;
 
+        /// <summary>지금 이 플레이어가 고른 캐릭터의 이름. 모든 기기에서 같다.</summary>
+        public string CurrentName => GetName(_index.Value);
+
         public GameObject GetModel(int index) => _characters[index].Model;
 
         public override void OnNetworkSpawn()
