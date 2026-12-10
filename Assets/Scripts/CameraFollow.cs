@@ -8,8 +8,8 @@ namespace OverCleaning.InGame
     /// 자기 캐릭터를 일정한 거리에서 따라간다. 차에 타도 캐릭터가 좌석에 실제로 앉아 있으므로 그대로 따라간다.
     /// 대상은 자기 캐릭터가 스폰될 때 정해진다.
     /// 넓은 곳에서는 시야각을 키워 더 멀리 보여주고, 차에 타면 더 키운다.
-    /// 소파에 앉으면 천천히 낮게 내려와 캐릭터를 더 옆에서 본다. 앉은 동안은 마우스가 있는 쪽으로
-    /// 캐릭터 둘레를 조금 돌고, 마우스 휠로 가까이 당기거나 멀리 뺀다. 앉아서 졸면 졸음만큼 다가간다.
+    /// 소파에 앉으면 천천히 낮게 내려와 캐릭터를 더 옆에서 본다. 앉은 동안은 커서를 숨기고, 마우스를 움직이면
+    /// 지면과 수평인 방향을 기준으로 마우스가 있는 쪽으로 캐릭터 둘레를 조금 돌고, 마우스 휠로 가까이 당기거나 멀리 뺀다. 앉아서 졸면 졸음만큼 다가간다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -17,14 +17,14 @@ namespace OverCleaning.InGame
         [SerializeField] private Vector3 _offset = new Vector3(0f, 18f, -13f);
         [Min(0.1f)] [SerializeField] private float _smoothTime = 0.15f;
 
-        [Tooltip("소파에 앉았을 때 바라보는 방향. 거리는 아래 줌이 정한다.")]
-        [SerializeField] private Vector3 _seatedOffset = new Vector3(0f, 9f, -12f);
-
         [Tooltip("앉고 일어날 때 카메라가 옮겨 가는 시간(초).")]
         [Min(0.1f)] [SerializeField] private float _seatTransitionTime = 1f;
 
-        [Tooltip("앉아서 마우스를 화면 끝에 두었을 때 캐릭터 둘레를 도는 각도. x는 좌우, y는 위아래.")]
-        [SerializeField] private Vector2 _seatedOrbitAngle = new Vector2(15f, 10f);
+        [Tooltip("소파에 앉았을 때 처음 내려다보는 각도(수평이 0). 마우스를 움직이면 아래 둘러보는 각도로 옮겨 간다. 거리는 아래 줌이 정한다.")]
+        [Range(-89f, 89f)] [SerializeField] private float _seatedStartPitch = 15f;
+
+        [Tooltip("앉아서 마우스를 화면 끝에 두었을 때 지면과 수평인 방향에서 캐릭터 둘레를 도는 각도. x는 좌우, y는 위아래.")]
+        [SerializeField] private Vector2 _seatedOrbitAngle = new Vector2(30f, 15f);
 
         [Tooltip("앉아서 마우스를 움직이거나 휠을 굴렸을 때 카메라가 따라오는 시간(초).")]
         [Min(0.1f)] [SerializeField] private float _seatedLookSmoothTime = 0.6f;
@@ -64,8 +64,11 @@ namespace OverCleaning.InGame
         private float _seatBlend;
         /// <summary>마지막으로 앉은 자리의 높이. 일어나는 동안에도 이 높이에서 바닥으로 천천히 내려온다.</summary>
         private float _seatHeight;
-        private Vector2 _orbit;
-        private Vector2 _orbitVelocity;
+        /// <summary>앉아서 보는 각도. x는 위아래(수평이 0), y는 앉은 방향에서 좌우로 돈 각도.</summary>
+        private Vector2 _seatedLook;
+        private Vector2 _seatedLookVelocity;
+        /// <summary>앉은 뒤 마우스를 움직였는지. 움직이기 전에는 앉은 방향 그대로 살짝 위에서 본다.</summary>
+        private bool _isSeatedLooking;
         /// <summary>앉아서 휠로 정한 줌. 가장 멀리가 0, 가장 가까이가 1.</summary>
         private float _zoom;
         private float _targetZoom;
@@ -129,11 +132,9 @@ namespace OverCleaning.InGame
         private void ApplyView()
         {
             Vector3 normalAngles = Quaternion.LookRotation(-_offset).eulerAngles;
-            Vector3 seatedAngles = Quaternion.LookRotation(-_seatedOffset).eulerAngles;
             float blend = Mathf.SmoothStep(0f, 1f, _seatBlend);
-            // 마우스를 오른쪽에 두면 카메라가 왼쪽으로, 위에 두면 아래로 돈다.
-            float pitch = Mathf.LerpAngle(normalAngles.x, seatedAngles.x - _orbit.y * _seatedOrbitAngle.y, blend);
-            float yaw = Mathf.LerpAngle(normalAngles.y, seatedAngles.y + _orbit.x * _seatedOrbitAngle.x, blend);
+            float pitch = Mathf.LerpAngle(normalAngles.x, _seatedLook.x, blend);
+            float yaw = Mathf.LerpAngle(normalAngles.y, normalAngles.y + _seatedLook.y, blend);
             float distance = Mathf.Lerp(_offset.magnitude, SeatedDistance(), blend);
 
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
@@ -175,13 +176,21 @@ namespace OverCleaning.InGame
             // 앉아 쉬는 동안은 마우스 위치로만 둘러보므로 커서를 숨긴다.
             Cursor.visible = !isSeated;
 
-            Vector2 targetOrbit = Vector2.zero;
+            Vector2 targetLook = new Vector2(_seatedStartPitch, 0f);
             Mouse mouse = Mouse.current;
             if (isSeated && mouse != null)
             {
-                Vector2 position = mouse.position.ReadValue();
-                targetOrbit = new Vector2(Mathf.Clamp(position.x / Screen.width * 2f - 1f, -1f, 1f),
-                    Mathf.Clamp(position.y / Screen.height * 2f - 1f, -1f, 1f));
+                if (mouse.delta.ReadValue() != Vector2.zero)
+                    _isSeatedLooking = true;
+                if (_isSeatedLooking)
+                {
+                    // 지면과 수평인 방향을 기준으로 위아래를 같은 만큼 돌아 캐릭터 아래와 위를 똑같이 볼 수 있다.
+                    // 마우스를 오른쪽에 두면 카메라가 왼쪽으로, 위에 두면 아래로 돈다.
+                    Vector2 position = mouse.position.ReadValue();
+                    float horizontal = Mathf.Clamp(position.x / Screen.width * 2f - 1f, -1f, 1f);
+                    float vertical = Mathf.Clamp(position.y / Screen.height * 2f - 1f, -1f, 1f);
+                    targetLook = new Vector2(-vertical * _seatedOrbitAngle.y, horizontal * _seatedOrbitAngle.x);
+                }
                 // 휠 한 칸의 값은 기기마다 달라 방향만 쓴다. 위로 굴리면 가까이 당긴다.
                 float scroll = mouse.scroll.ReadValue().y;
                 if (scroll != 0f)
@@ -190,9 +199,10 @@ namespace OverCleaning.InGame
             else
             {
                 _targetZoom = 0f;
+                _isSeatedLooking = false;
             }
 
-            _orbit = Vector2.SmoothDamp(_orbit, targetOrbit, ref _orbitVelocity, _seatedLookSmoothTime);
+            _seatedLook = Vector2.SmoothDamp(_seatedLook, targetLook, ref _seatedLookVelocity, _seatedLookSmoothTime);
             _zoom = Mathf.SmoothDamp(_zoom, _targetZoom, ref _zoomVelocity, _seatedLookSmoothTime);
         }
 
