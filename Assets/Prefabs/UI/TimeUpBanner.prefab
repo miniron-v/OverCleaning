@@ -483,7 +483,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uB3C4\uCC29!"
+  m_text: "\uCCB4\uD06C\uC778!"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1ba70226eefd43643823f8778dbf221e, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: a349fbaf5796d9e4b9cd3c0f94717d63, type: 2}
