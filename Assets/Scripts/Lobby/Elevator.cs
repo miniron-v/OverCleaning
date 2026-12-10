@@ -58,6 +58,8 @@ namespace OverCleaning.Lobby
         [SerializeField] private Transform _car;
         [Tooltip("칸 안으로 볼 영역의 크기. 칸 바닥 가운데 기준 로컬 좌표이며, 아래 끝이 바닥이다.")]
         [SerializeField] private Vector3 _carSize = new Vector3(2.4f, 3f, 2.2f);
+        [Tooltip("칸 앞을 막는 보이지 않는 벽. 층 문이 닫힌 자리에 두고, 칸이 움직이는 동안만 켜서 층 사이로 나가지 못하게 한다.")]
+        [SerializeField] private Collider _carGate;
         [Tooltip("층과 층 사이의 높이.")]
         [Min(0.1f)] [SerializeField] private float _floorHeight = 5f;
         [Tooltip("문짝이 옆으로 밀려 들어가는 거리.")]
@@ -76,9 +78,10 @@ namespace OverCleaning.Lobby
         private readonly NetworkVariable<Ride> _ride = new NetworkVariable<Ride>();
         /// <summary>칸 안에서 등록한 층. 층마다 한 비트다. 조작반 불빛에 쓰므로 모두에게 알린다.</summary>
         private readonly NetworkVariable<int> _carCalls = new NetworkVariable<int>();
+        /// <summary>바깥 버튼으로 부른 층. 층마다 한 비트다. 바깥 버튼 불빛에 쓰므로 모두에게 알린다.</summary>
+        private readonly NetworkVariable<int> _hallCalls = new NetworkVariable<int>();
 
         // 서버만 쓴다.
-        private int _hallCalls;
         private int _lastDirection = 1;
         private float _holdTimer;
 
@@ -99,6 +102,9 @@ namespace OverCleaning.Lobby
 
         /// <summary>칸 안에서 그 층을 등록해 두었는지.</summary>
         public bool IsCarCallRegistered(int floor) => (_carCalls.Value & (1 << floor)) != 0;
+
+        /// <summary>바깥 버튼으로 그 층을 불러 두었는지.</summary>
+        public bool IsHallCallRegistered(int floor) => (_hallCalls.Value & (1 << floor)) != 0;
 
         /// <summary>그 높이에 가장 가까운 층.</summary>
         public int GetFloorAt(float height) =>
@@ -170,6 +176,7 @@ namespace OverCleaning.Lobby
             if (IsServer)
                 UpdateServer(Time.deltaTime);
             _car.position = _carRest + Vector3.up * (GetCarPosition() * _floorHeight);
+            _carGate.enabled = IsSpawned && IsMoving;
         }
 
         /// <summary>몸은 물리로 움직이므로 칸에 싣는 일도 물리 단계에서 한다.</summary>
@@ -183,7 +190,7 @@ namespace OverCleaning.Lobby
             if (IsStoppedAt(floor))
                 OpenDoors();
             else
-                _hallCalls |= 1 << floor;
+                _hallCalls.Value |= 1 << floor;
         }
 
         [Rpc(SendTo.Server)]
@@ -216,7 +223,7 @@ namespace OverCleaning.Lobby
 
         private bool IsStoppedAt(int floor) => !IsMoving && _currentFloor.Value == floor;
 
-        private bool IsRequested(int floor) => ((_carCalls.Value | _hallCalls) & (1 << floor)) != 0;
+        private bool IsRequested(int floor) => ((_carCalls.Value | _hallCalls.Value) &(1 << floor)) != 0;
 
         private void OpenDoors()
         {
@@ -255,7 +262,7 @@ namespace OverCleaning.Lobby
             }
 
             // 문이 다 닫혀야 떠난다.
-            if (doorAmount <= 0f && (_carCalls.Value | _hallCalls) != 0)
+            if (doorAmount <= 0f && (_carCalls.Value | _hallCalls.Value) != 0)
                 Depart();
         }
 
@@ -355,7 +362,7 @@ namespace OverCleaning.Lobby
 
         private void ClearCalls(int floor)
         {
-            _hallCalls &= ~(1 << floor);
+            _hallCalls.Value &= ~(1 << floor);
             _carCalls.Value &= ~(1 << floor);
         }
 
