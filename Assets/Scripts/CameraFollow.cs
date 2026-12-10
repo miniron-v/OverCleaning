@@ -172,6 +172,8 @@ namespace OverCleaning.InGame
             if (isSeated && Target != null)
                 _seatHeight = Chair.LocalResting.Seat.position.y - Target.position.y;
             _seatBlend = Mathf.MoveTowards(_seatBlend, isSeated ? 1f : 0f, Time.deltaTime / _seatTransitionTime);
+            // 앉아 쉬는 동안은 마우스 위치로만 둘러보므로 커서를 숨긴다.
+            Cursor.visible = !isSeated;
 
             Vector2 targetOrbit = Vector2.zero;
             Mouse mouse = Mouse.current;
