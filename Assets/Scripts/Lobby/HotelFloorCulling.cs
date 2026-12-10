@@ -23,7 +23,7 @@ namespace OverCleaning.Lobby
         private static HotelFloorCulling _instance;
 
         private readonly List<Renderer> _playerRenderers = new List<Renderer>();
-        private Renderer[][] _floorRenderers;
+        private readonly List<Renderer> _floorRenderers = new List<Renderer>();
         private Renderer[] _carRenderers;
         private int _visibleFloor = -1;
         private bool _isCarVisible = true;
@@ -42,9 +42,6 @@ namespace OverCleaning.Lobby
         private void Awake()
         {
             _instance = this;
-            _floorRenderers = new Renderer[_floorRoots.Length][];
-            for (int index = 0; index < _floorRoots.Length; index++)
-                _floorRenderers[index] = _floorRoots[index].GetComponentsInChildren<Renderer>(true);
             _carRenderers = _car.GetComponentsInChildren<Renderer>(true);
         }
 
@@ -67,9 +64,12 @@ namespace OverCleaning.Lobby
             if (_visibleFloor == floor)
                 return;
             _visibleFloor = floor;
-            for (int index = 0; index < _floorRenderers.Length; index++)
+            for (int index = 0; index < _floorRoots.Length; index++)
             {
-                foreach (Renderer floorRenderer in _floorRenderers[index])
+                // 층이 바뀔 때마다 새로 모은다. 번호판 글자가 다른 폰트 아틀라스에 있으면
+                // TMP가 실행 중에 SubMesh 렌더러를 만들어, 처음에 모은 목록으로는 숨겨지지 않는다.
+                _floorRoots[index].GetComponentsInChildren(true, _floorRenderers);
+                foreach (Renderer floorRenderer in _floorRenderers)
                     floorRenderer.enabled = index == floor;
             }
         }
