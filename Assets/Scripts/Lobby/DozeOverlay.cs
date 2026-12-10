@@ -34,7 +34,7 @@ namespace OverCleaning.Lobby
 
         [Header("졸음(0~1)")]
         [Tooltip("처음 졸 때 빠져드는 깊이.")]
-        [Range(0f, 1f)] [SerializeField] private float _firstDozeDepth = 0.7f;
+        [Range(0f, 1f)] [SerializeField] private float _firstDozeDepth = 0.4f;
         [Tooltip("잠깐 깨었을 때 남는 졸음.")]
         [Range(0f, 1f)] [SerializeField] private float _awakeDepth = 0.1f;
 
