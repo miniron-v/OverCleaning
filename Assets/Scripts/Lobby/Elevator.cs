@@ -58,6 +58,8 @@ namespace OverCleaning.Lobby
         [SerializeField] private Transform _car;
         [Tooltip("칸 안으로 볼 영역의 크기. 칸 바닥 가운데 기준 로컬 좌표이며, 아래 끝이 바닥이다.")]
         [SerializeField] private Vector3 _carSize = new Vector3(2.4f, 3f, 2.2f);
+        [Tooltip("칸 앞을 막는 보이지 않는 벽. 층 문이 닫힌 자리에 두고, 칸이 움직이는 동안만 켜서 층 사이로 나가지 못하게 한다.")]
+        [SerializeField] private Collider _carGate;
         [Tooltip("층과 층 사이의 높이.")]
         [Min(0.1f)] [SerializeField] private float _floorHeight = 5f;
         [Tooltip("문짝이 옆으로 밀려 들어가는 거리.")]
@@ -170,6 +172,7 @@ namespace OverCleaning.Lobby
             if (IsServer)
                 UpdateServer(Time.deltaTime);
             _car.position = _carRest + Vector3.up * (GetCarPosition() * _floorHeight);
+            _carGate.enabled = IsSpawned && IsMoving;
         }
 
         /// <summary>몸은 물리로 움직이므로 칸에 싣는 일도 물리 단계에서 한다.</summary>
