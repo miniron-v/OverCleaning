@@ -9,7 +9,7 @@ namespace OverCleaning.InGame
     /// 대상은 자기 캐릭터가 스폰될 때 정해진다.
     /// 넓은 곳에서는 시야각을 키워 더 멀리 보여주고, 차에 타면 더 키운다.
     /// 소파에 앉으면 천천히 낮게 내려와 캐릭터를 더 옆에서 본다. 앉은 동안은 마우스가 있는 쪽으로
-    /// 캐릭터 둘레를 조금 돌고, 마우스 휠로 가까이 당기거나 멀리 뺀다.
+    /// 캐릭터 둘레를 조금 돌고, 마우스 휠로 가까이 당기거나 멀리 뺀다. 앉아서 졸면 졸음만큼 다가간다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -17,7 +17,7 @@ namespace OverCleaning.InGame
         [SerializeField] private Vector3 _offset = new Vector3(0f, 18f, -13f);
         [Min(0.1f)] [SerializeField] private float _smoothTime = 0.15f;
 
-        [Tooltip("소파에 앉았을 때의 거리. 앉은 동안은 이 자리에서 대상을 바라본다.")]
+        [Tooltip("소파에 앉았을 때 바라보는 방향. 거리는 아래 줌이 정한다.")]
         [SerializeField] private Vector3 _seatedOffset = new Vector3(0f, 9f, -12f);
 
         [Tooltip("앉고 일어날 때 카메라가 옮겨 가는 시간(초).")]
@@ -29,11 +29,21 @@ namespace OverCleaning.InGame
         [Tooltip("앉아서 마우스를 움직이거나 휠을 굴렸을 때 카메라가 따라오는 시간(초).")]
         [Min(0.1f)] [SerializeField] private float _seatedLookSmoothTime = 0.6f;
 
-        [Tooltip("앉아서 휠로 바꿀 수 있는 거리 배율. x가 가장 가까이, y가 가장 멀리.")]
-        [SerializeField] private Vector2 _seatedDistanceRange = new Vector2(0.6f, 1.4f);
+        [Tooltip("앉아서 휠로 바꾸는 줌의 끝. 화면 세로에서 x는 가장 멀리서 캐릭터 전체가, y는 가장 가까이서 얼굴이 차지하는 비율. 앉으면 가장 멀리서 시작한다.")]
+        [SerializeField] private Vector2 _seatedScreenRatio = new Vector2(0.2f, 0.8f);
 
-        [Tooltip("휠 한 칸에 바뀌는 거리 배율.")]
-        [Min(0.01f)] [SerializeField] private float _seatedDistanceStep = 0.1f;
+        [Tooltip("줌을 맞출 캐릭터 키와 얼굴 크기(m).")]
+        [Min(0.01f)] [SerializeField] private float _characterHeight = 1.7f;
+        [Min(0.01f)] [SerializeField] private float _faceHeight = 1f;
+
+        [Tooltip("앉은 자리에서 얼굴 가운데까지의 높이(m). 가까이 당길수록 화면 가운데가 몸 가운데에서 얼굴로 옮겨 간다.")]
+        [Min(0f)] [SerializeField] private float _faceCenterHeight = 1.1f;
+
+        [Tooltip("휠 한 칸에 바뀌는 줌. 가장 멀리가 0, 가장 가까이가 1.")]
+        [Min(0.01f)] [SerializeField] private float _seatedZoomStep = 0.1f;
+
+        [Tooltip("앉아서 다 잠들었을 때 다가가는 거리(m). 졸수록 이만큼까지 다가가고, 깨면 휠로 정한 거리로 돌아간다. 가장 가까운 줌보다 다가가지는 않는다.")]
+        [Min(0f)] [SerializeField] private float _dozeApproachDistance = 2f;
 
         [Tooltip("넓게 볼 때의 시야각. 평소 시야각은 카메라에 설정된 값이다.")]
         [Range(1f, 179f)] [SerializeField] private float _wideFieldOfView = 45f;
@@ -56,9 +66,10 @@ namespace OverCleaning.InGame
         private float _seatHeight;
         private Vector2 _orbit;
         private Vector2 _orbitVelocity;
-        private float _distanceScale = 1f;
-        private float _targetDistanceScale = 1f;
-        private float _distanceScaleVelocity;
+        /// <summary>앉아서 휠로 정한 줌. 가장 멀리가 0, 가장 가까이가 1.</summary>
+        private float _zoom;
+        private float _targetZoom;
+        private float _zoomVelocity;
 
         // 부딪침·미끄러짐 때 주는 화면 흔들림. 자리는 매 프레임 새로 구하므로 더한 변위를 걷어낼 필요가 없다.
         private float _shakeAmplitude;
@@ -102,7 +113,10 @@ namespace OverCleaning.InGame
                 return;
 
             // 대상(몸)은 앉아도 바닥에 있고 모델만 자리 높이로 올라가므로, 앉은 만큼 그 높이를 더해 모델을 가운데 둔다.
-            Vector3 focusTarget = Target.position + Vector3.up * (_seatHeight * Mathf.SmoothStep(0f, 1f, _seatBlend));
+            // 멀리서는 몸 가운데를, 가까이 당길수록 얼굴을 화면 가운데에 둔다.
+            float closeness = Mathf.Log(SeatedDistance() / FarDistance) / Mathf.Log(NearDistance / FarDistance);
+            float focusHeight = _seatHeight + Mathf.Lerp(_characterHeight * 0.5f, _faceCenterHeight, closeness);
+            Vector3 focusTarget = Target.position + Vector3.up * (focusHeight * Mathf.SmoothStep(0f, 1f, _seatBlend));
             _focus = Vector3.SmoothDamp(_focus, focusTarget, ref _velocity, _smoothTime);
             ApplyView();
             transform.position += UpdateShake();
@@ -120,10 +134,32 @@ namespace OverCleaning.InGame
             // 마우스를 오른쪽에 두면 카메라가 왼쪽으로, 위에 두면 아래로 돈다.
             float pitch = Mathf.LerpAngle(normalAngles.x, seatedAngles.x - _orbit.y * _seatedOrbitAngle.y, blend);
             float yaw = Mathf.LerpAngle(normalAngles.y, seatedAngles.y + _orbit.x * _seatedOrbitAngle.x, blend);
-            float distance = Mathf.Lerp(_offset.magnitude, _seatedOffset.magnitude * _distanceScale, blend);
+            float distance = Mathf.Lerp(_offset.magnitude, SeatedDistance(), blend);
 
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             transform.position = _focus - transform.forward * distance;
+        }
+
+        /// <summary>앉아서 가장 멀리 볼 때의 거리. 캐릭터 전체가 화면 세로에서 정한 비율을 차지한다.</summary>
+        private float FarDistance => DistanceForScreenRatio(_characterHeight, _seatedScreenRatio.x);
+
+        /// <summary>앉아서 가장 가까이 볼 때의 거리. 얼굴이 화면 세로에서 정한 비율을 차지한다.</summary>
+        private float NearDistance => DistanceForScreenRatio(_faceHeight, _seatedScreenRatio.y);
+
+        /// <summary>지금 시야각에서 크기 size(m)인 것이 화면 세로의 ratio만큼 차지하는 거리.</summary>
+        private float DistanceForScreenRatio(float size, float ratio) =>
+            size / (ratio * 2f * Mathf.Tan(_camera.fieldOfView * 0.5f * Mathf.Deg2Rad));
+
+        /// <summary>
+        /// 휠로 정한 줌의 거리에서 졸음만큼 다가간 거리. 휠 한 칸이 늘 같은 비율로 당기도록 거리를 곱으로 나눈다.
+        /// 졸아도 가장 가까운 줌보다 다가가지 않는다.
+        /// </summary>
+        private float SeatedDistance()
+        {
+            float far = FarDistance;
+            float near = NearDistance;
+            float distance = far * Mathf.Pow(near / far, _zoom) - _dozeApproachDistance * DozeOverlay.ScreenDrowsiness;
+            return Mathf.Max(near, distance);
         }
 
         /// <summary>
@@ -147,17 +183,15 @@ namespace OverCleaning.InGame
                 // 휠 한 칸의 값은 기기마다 달라 방향만 쓴다. 위로 굴리면 가까이 당긴다.
                 float scroll = mouse.scroll.ReadValue().y;
                 if (scroll != 0f)
-                    _targetDistanceScale = Mathf.Clamp(_targetDistanceScale - Mathf.Sign(scroll) * _seatedDistanceStep,
-                        _seatedDistanceRange.x, _seatedDistanceRange.y);
+                    _targetZoom = Mathf.Clamp01(_targetZoom + Mathf.Sign(scroll) * _seatedZoomStep);
             }
             else
             {
-                _targetDistanceScale = 1f;
+                _targetZoom = 0f;
             }
 
             _orbit = Vector2.SmoothDamp(_orbit, targetOrbit, ref _orbitVelocity, _seatedLookSmoothTime);
-            _distanceScale = Mathf.SmoothDamp(_distanceScale, _targetDistanceScale, ref _distanceScaleVelocity,
-                _seatedLookSmoothTime);
+            _zoom = Mathf.SmoothDamp(_zoom, _targetZoom, ref _zoomVelocity, _seatedLookSmoothTime);
         }
 
         /// <summary>
