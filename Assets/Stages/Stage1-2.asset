@@ -16,6 +16,6 @@ MonoBehaviour:
   _level: 2
   _displayName: "\uC8FC\uBC29 \uB300\uCCAD\uC18C"
   _thumbnail: {fileID: 0}
-  _sceneName: DustCleaningTest
+  _sceneName: Stage1-2
   _goal: "\uC4F0\uB808\uAE30\uD1B5\uC744 3\uBC88 \uC774\uC0C1 \uBE44\uC6B0\uACE0
     3\uBD84 \uC548\uC5D0 \uB05D\uB0B4\uAE30"
