@@ -50,6 +50,8 @@ namespace OverCleaning.EditorTools
             StageSelectBuilder.Build(canvas);
             CharacterSelectBuilder.Build(canvas);
             ElevatorPanelBuilder.Build(canvas);
+            // 졸아서 검어지는 화면은 모든 UI를 덮는다.
+            DozeOverlayBuilder.Build(canvas);
 
             UIBuilder.CreateEventSystem();
             SpawnerBuilder.CreateIfMissing();
