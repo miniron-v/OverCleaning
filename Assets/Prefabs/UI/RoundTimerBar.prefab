@@ -697,7 +697,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "\uC9D1 \uC55E\uAE4C\uC9C0 \uC654\uC5B4!"
+  m_text: "30\uCD08 \uB0A8\uC558\uC5B4!"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 1ba70226eefd43643823f8778dbf221e, type: 2}
   m_sharedMaterial: {fileID: 2100000, guid: a349fbaf5796d9e4b9cd3c0f94717d63, type: 2}

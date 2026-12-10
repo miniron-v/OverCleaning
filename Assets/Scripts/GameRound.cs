@@ -9,7 +9,7 @@ namespace OverCleaning.InGame
 {
     /// <summary>
     /// 한 판의 흐름을 맡는다. 엄마가 돌아오기 전(제한시간 안)에 다 치우면 성공,
-    /// 시간이 다하면 입력을 막고 '도착!'를 띄운 뒤 실패로 결과를 보여 준다.
+    /// 시간이 다하면 입력을 막고 '체크인!'을 띄운 뒤 실패로 결과를 보여 준다.
     ///
     /// 판정은 서버가 한다. 남은 시간은 서버 시간 기준이라 모두 같은 숫자를 보고,
     /// 남은 먼지는 각 기기의 DustField가 이미 같게 맞춰져 있어 그대로 보여 주면 된다.
@@ -33,7 +33,7 @@ namespace OverCleaning.InGame
         [SerializeField] private Texture2D[] _countdownImages = new Texture2D[0];
         [Tooltip("확인을 누르지 않아도 대기방으로 돌아가는 시간(초). 자리 비운 사람을 위한 보조다.")]
         [Min(1f)] [SerializeField] private float _resultDuration = 20f;
-        [Tooltip("시간이 다했을 때 결과 대신 '도착!'만 보여 주는 시간(초).")]
+        [Tooltip("시간이 다했을 때 결과 대신 '체크인!'만 보여 주는 시간(초).")]
         [Min(0f)] [SerializeField] private float _timeUpDuration = 2.5f;
         [SerializeField] private DustField _dustField;
         [Tooltip("얼룩이 있는 스테이지만 지정한다. 비우면 먼지만으로 판정한다.")]
@@ -102,7 +102,7 @@ namespace OverCleaning.InGame
         }
 
         /// <summary>
-        /// 판이 끝나면 모든 기기가 각자 자기 입력을 막는다. 시간이 다했으면 '도착!'도 띄운다.
+        /// 판이 끝나면 모든 기기가 각자 자기 입력을 막는다. 시간이 다했으면 '체크인!'도 띄운다.
         /// 플레이어는 씬마다 새로 스폰되므로 대기방에서 다시 풀 필요가 없다.
         /// </summary>
         private void OnStateChanged(int previous, int current)
@@ -243,7 +243,7 @@ namespace OverCleaning.InGame
         {
             WriteReview();
             _state.Value = (int)result;
-            // '도착!'를 보여 주는 동안은 결과를 보는 시간에서 빼지 않는다.
+            // '체크인!'을 보여 주는 동안은 결과를 보는 시간에서 빼지 않는다.
             double timeUp = result == RoundState.Failed ? _timeUpDuration : 0.0;
             _returnTime = NetworkManager.ServerTime.Time + timeUp + _resultDuration;
         }
@@ -269,11 +269,11 @@ namespace OverCleaning.InGame
             GUI.matrix = previousMatrix;
         }
 
-        /// <summary>시간이 다한 뒤 결과 대신 '도착!'을 보여 주는 동안 참이다.</summary>
+        /// <summary>시간이 다한 뒤 결과 대신 '체크인!'을 보여 주는 동안 참이다.</summary>
         private bool IsShowingTimeUp =>
             State == RoundState.Failed && Time.unscaledTime - _timeUpStartTime < _timeUpDuration;
 
-        /// <summary>플레이 중에는 남은 시간 막대를, '도착!'이 끝나면 결과만 보이게 한다.</summary>
+        /// <summary>플레이 중에는 남은 시간 막대를, '체크인!'이 끝나면 결과만 보이게 한다.</summary>
         private void UpdateHud()
         {
             if (State == RoundState.Playing)
