@@ -30,8 +30,8 @@ namespace OverCleaning.InGame
         [Tooltip("앉아서 마우스를 움직이거나 휠을 굴렸을 때 카메라가 따라오는 시간(초).")]
         [Min(0.1f)] [SerializeField] private float _seatedLookSmoothTime = 0.6f;
 
-        [Tooltip("앉아서 휠로 바꾸는 줌의 끝. 화면 세로에서 x는 가장 멀리서 캐릭터 전체가, y는 가장 가까이서 얼굴이 차지하는 비율. 앉으면 가장 멀리서 시작한다.")]
-        [SerializeField] private Vector2 _seatedScreenRatio = new Vector2(0.2f, 0.8f);
+        [Tooltip("앉아서 휠로 바꾸는 줌의 끝. 화면 세로에서 x는 가장 멀리서 캐릭터 전체가, y는 가장 가까이서 얼굴이 차지하는 비율. 앉으면 가장 멀리서 시작한다. 가장 멀리서 둘러봐도 로비 벽 안에 머물 만큼 가까워야 한다.")]
+        [SerializeField] private Vector2 _seatedScreenRatio = new Vector2(0.5f, 0.8f);
 
         [Tooltip("줌을 맞출 캐릭터 키와 얼굴 크기(m).")]
         [Min(0.01f)] [SerializeField] private float _characterHeight = 1.7f;
