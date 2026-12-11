@@ -114,11 +114,11 @@ namespace OverCleaning.EditorTools
             {
                 GameObject mop = CreateToolRoot("Mop", vacuum,
                     new Vector3(0.45f, 1.1f, 0.8f), new Vector3(0f, 0.55f, 0.2f));
-                AddPart(mop, PrimitiveType.Cube, "Mop Pad",
-                    new Vector3(0f, 0.06f, 0.45f), Vector3.zero, new Vector3(0.4f, 0.12f, 0.5f), mopPad);
-                AddPart(mop, PrimitiveType.Cylinder, "Mop Handle",
-                    new Vector3(0f, 0.6f, 0.12f), new Vector3(-20f, 0f, 0f), new Vector3(0.06f, 0.55f, 0.06f), handle);
                 Transform wipePoint = AddPoint(mop, "Wipe Point", new Vector3(0f, 0.1f, 0.45f));
+                AddPart(wipePoint.gameObject, PrimitiveType.Cube, "Mop Pad",
+                    new Vector3(0f, -0.04f, 0f), Vector3.zero, new Vector3(0.4f, 0.12f, 0.5f), mopPad);
+                AddPart(wipePoint.gameObject, PrimitiveType.Cylinder, "Mop Handle",
+                    new Vector3(0f, 0.5f, -0.33f), new Vector3(-20f, 0f, 0f), new Vector3(0.06f, 0.55f, 0.06f), handle);
                 var wiper = mop.AddComponent<Wiper>();
                 var serialized = new SerializedObject(wiper);
                 serialized.FindProperty("_itemName").stringValue = "물걸레";
