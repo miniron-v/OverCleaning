@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OverCleaning.Lobby;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -155,6 +156,7 @@ namespace OverCleaning.InGame
 
                 ConfigureParticleSystems();
                 GenerateDust();
+                HotelFloorCulling.VisibleFloorChanged += UpdateRenderedParticles;
                 _isBuilt = true;
             }
             finally
@@ -330,6 +332,7 @@ namespace OverCleaning.InGame
         // NetworkBehaviour도 OnDestroy에서 정리할 것이 있으므로 가리지 않고 이어서 부른다.
         public override void OnDestroy()
         {
+            HotelFloorCulling.VisibleFloorChanged -= UpdateRenderedParticles;
             base.OnDestroy();
             if (_runtimeMaterials != null)
             {
@@ -393,7 +396,8 @@ namespace OverCleaning.InGame
                 int count = 0;
                 for (int index = 0; index < RemainingDustCount; index++)
                 {
-                    if (_textureIndices[index] == textureIndex)
+                    if (_textureIndices[index] == textureIndex &&
+                        !HotelFloorCulling.IsHidden(_particles[index].position))
                         _renderBuffer[count++] = _particles[index];
                 }
 
@@ -762,15 +766,17 @@ namespace OverCleaning.InGame
             float halfExtent = size * Mathf.Sqrt(2f) * 0.5f;
             float inset = halfExtent + _edgeMargin;
             position = default;
+            int spillFloor = HotelFloorCulling.GetFloorAt(center.y);
 
             for (int attempt = 0; attempt < PlacementAttemptsPerParticle; attempt++)
             {
                 Vector2 offset = Random.insideUnitCircle * radius;
                 Vector3 candidate = center + new Vector3(offset.x, 0f, offset.y);
-                // 쏟아진 자리가 어느 바닥인지는 알 수 없으므로 후보마다 찾습니다.
+                // 위아래로 겹친 바닥 중 쏟은 층의 표면만 고른다.
                 foreach (Collider floor in _activeFloors)
                 {
-                    if (!TryGetFloorPoint(floor, candidate, out Vector3 surface))
+                    if (!TryGetFloorPoint(floor, candidate, out Vector3 surface) ||
+                        HotelFloorCulling.GetFloorAt(surface.y) != spillFloor)
                         continue;
                     if (!IsFootprintSupported(floor, surface, inset))
                         continue;
