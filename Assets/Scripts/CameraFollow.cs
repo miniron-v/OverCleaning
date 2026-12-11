@@ -18,8 +18,8 @@ namespace OverCleaning.InGame
         [SerializeField] private Vector3 _offset = new Vector3(0f, 18f, -13f);
         [Min(0.1f)] [SerializeField] private float _smoothTime = 0.15f;
 
-        [Tooltip("앉고 일어날 때 카메라가 옮겨 가는 시간(초).")]
-        [Min(0.1f)] [SerializeField] private float _seatTransitionTime = 1f;
+        [Tooltip("앉고 일어날 때 카메라가 도는 속도(초당 도). 많이 돌아야 하는 자리일수록 오래 걸린다.")]
+        [Min(1f)] [SerializeField] private float _seatTurnSpeed = 60f;
 
         [Tooltip("소파에 앉았을 때 처음 내려다보는 각도(수평이 0). 마우스를 움직이면 아래 둘러보는 각도로 옮겨 간다. 거리는 아래 줌이 정한다.")]
         [Range(-89f, 89f)] [SerializeField] private float _seatedStartPitch = 15f;
@@ -197,7 +197,11 @@ namespace OverCleaning.InGame
                 _seatHeight = seat.position.y - Target.position.y;
                 _seatFacingYaw = seat.eulerAngles.y + 180f;
             }
-            _seatBlend = Mathf.MoveTowards(_seatBlend, isSeated ? 1f : 0f, Time.deltaTime / _seatTransitionTime);
+            // 평소 시점과 앉은 시점 사이의 각도만큼 걸리게 해, 어느 자리든 같은 속도로 돈다.
+            Quaternion normalRotation = Quaternion.LookRotation(-_offset);
+            Quaternion seatedRotation = Quaternion.Euler(_seatedLook.x, _seatFacingYaw + _seatedLook.y, 0f);
+            float turnAngle = Mathf.Max(1f, Quaternion.Angle(normalRotation, seatedRotation));
+            _seatBlend = Mathf.MoveTowards(_seatBlend, isSeated ? 1f : 0f, Time.deltaTime * _seatTurnSpeed / turnAngle);
             // 앉아 쉬는 동안은 마우스 위치로만 둘러보므로 커서를 숨긴다.
             Cursor.visible = !isSeated;
 
