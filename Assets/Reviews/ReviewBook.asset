@@ -1,0 +1,69 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 06d5476c263d4f0499ee5e63e8b8c44d, type: 3}
+  m_Name: ReviewBook
+  m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.ReviewBook
+  _reviewers:
+  - Nickname: "\uAE54\uB054\uC7C1\uC774 \uACE0\uC591\uC774"
+    Portrait: {fileID: 0}
+  - Nickname: "\uC5EC\uD589\uC790 \uD1A0\uB07C"
+    Portrait: {fileID: 0}
+  - Nickname: "\uCD9C\uC7A5 \uC628 \uB108\uAD6C\uB9AC"
+    Portrait: {fileID: 0}
+  _leftoverRules:
+  - Kind: Dust
+    Weight: 1
+    MinCount: 1
+    Lines:
+    - "\uBC14\uB2E5\uC5D0 \uBA3C\uC9C0\uAC00 \uAD74\uB7EC\uB2E4\uB2C8\uB124\uC694."
+  - Kind: "Fur:\uD584\uC2A4\uD130"
+    Weight: 1
+    MinCount: 1
+    Lines:
+    - "\uD584\uC2A4\uD130 \uD138\uC774 \uAD74\uB7EC\uB2E4\uB2C8\uB124\uC694."
+  - Kind: "Fur:\uC6F0\uC2DC\uCF54\uAE30"
+    Weight: 1
+    MinCount: 1
+    Lines:
+    - "\uC6F0\uC2DC\uCF54\uAE30 \uD138\uC774 \uC5EC\uAE30\uC800\uAE30 \uBD99\uC5B4
+      \uC788\uC5B4\uC694."
+  - Kind: Clump
+    Weight: 1
+    MinCount: 1
+    Lines:
+    - "\uBA3C\uC9C0\uB97C \uBAA8\uC544\uB9CC \uB450\uACE0 \uC548 \uBC84\uB838\uB354\uB77C\uACE0\uC694."
+  - Kind: Grime:Floor
+    Weight: 10
+    MinCount: 1
+    Lines:
+    - "\uBC14\uB2E5\uC5D0 \uC5BC\uB8E9\uC774 \uC788\uB124\uC694."
+  - Kind: Grime:Window
+    Weight: 10
+    MinCount: 1
+    Lines:
+    - "\uCC3D\uBB38\uC774 \uC5BC\uB8E9\uC838\uC11C \uBC16\uC774 \uC798 \uC548 \uBCF4\uC5EC\uC694."
+  _openingLines:
+  - Lines:
+    - "\uB4E4\uC5B4\uC624\uC790\uB9C8\uC790 \uB2E4\uC2DC \uB098\uAC00\uACE0 \uC2F6\uC5C8\uC5B4\uC694."
+  - Lines:
+    - "\uCCAD\uC18C\uB97C \uD558\uAE34 \uD55C \uAC74\uC9C0 \uBAA8\uB974\uACA0\uB124\uC694."
+  - Lines:
+    - "\uADF8\uB7ED\uC800\uB7ED \uC9C0\uB0BC \uB9CC\uC740 \uD588\uC5B4\uC694."
+  - Lines:
+    - "\uAC70\uC758 \uAE68\uB057\uD588\uC5B4\uC694. \uC544\uC8FC \uC870\uAE08\uB9CC
+      \uC544\uC26C\uC6CC\uC694."
+  - Lines:
+    - "\uD2F0\uB04C \uD558\uB098 \uC5C6\uC774 \uC644\uBCBD\uD574\uC694!"
+  _maxLeftoverMentions: 2
+  _fourStarMaxScore: 3
+  _oneStarRemainingRatio: 0.5
+  _twoStarRemainingRatio: 0.25

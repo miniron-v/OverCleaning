@@ -209,7 +209,7 @@ namespace OverCleaning.InGame
             if (heldItem != null)
                 heldItem.ServerForceDrop();
 
-            // 캐릭터를 다시 골라도 모든 기기에서 충돌 당시의 모양을 쓴다.
+            // 모든 기기에서 충돌 당시의 캐릭터로 먼지 모양과 리뷰용 출처를 정한다.
             int characterIndex = _character != null ? _character.SelectedIndex : -1;
             SpillFurDustRpc(_body.position, Random.Range(1, int.MaxValue), characterIndex);
 
@@ -248,7 +248,10 @@ namespace OverCleaning.InGame
             }
         }
 
-        /// <summary>털먼지는 모두의 바닥에 같은 자리로 흩어져야 한다. 시드로 맞춘다.</summary>
+        /// <summary>
+        /// 털먼지는 모두의 바닥에 같은 자리로 흩어져야 한다. 시드로 맞춘다.
+        /// 출처는 "Fur:캐릭터 이름"이다. 리뷰가 누구 털이 남았는지 말할 때 쓴다.
+        /// </summary>
         [Rpc(SendTo.Everyone)]
         private void SpillFurDustRpc(Vector3 center, int seed, int characterIndex)
         {
@@ -259,8 +262,14 @@ namespace OverCleaning.InGame
             if (_dustField == null)
                 return;
 
-            Texture2D texture = _character != null ? _character.GetCrashDustTexture(characterIndex) : null;
-            _dustField.SpillDust(center, _furDustRadius, _furDustCount, seed, texture);
+            Texture2D texture = null;
+            string origin = DustField.FloorDustOrigin;
+            if (_character != null && characterIndex >= 0 && characterIndex < _character.Count)
+            {
+                texture = _character.GetCrashDustTexture(characterIndex);
+                origin = $"Fur:{_character.GetName(characterIndex)}";
+            }
+            _dustField.SpillDust(center, _furDustRadius, _furDustCount, seed, texture, origin);
         }
 
         private void OnGUI()

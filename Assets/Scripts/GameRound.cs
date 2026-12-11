@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -7,7 +9,7 @@ namespace OverCleaning.InGame
 {
     /// <summary>
     /// 한 판의 흐름을 맡는다. 엄마가 돌아오기 전(제한시간 안)에 다 치우면 성공,
-    /// 시간이 다하면 입력을 막고 '도착!'를 띄운 뒤 실패로 결과를 보여 준다.
+    /// 시간이 다하면 입력을 막고 '체크인!'을 띄운 뒤 실패로 결과를 보여 준다.
     ///
     /// 판정은 서버가 한다. 남은 시간은 서버 시간 기준이라 모두 같은 숫자를 보고,
     /// 남은 먼지는 각 기기의 DustField가 이미 같게 맞춰져 있어 그대로 보여 주면 된다.
@@ -31,7 +33,7 @@ namespace OverCleaning.InGame
         [SerializeField] private Texture2D[] _countdownImages = new Texture2D[0];
         [Tooltip("확인을 누르지 않아도 대기방으로 돌아가는 시간(초). 자리 비운 사람을 위한 보조다.")]
         [Min(1f)] [SerializeField] private float _resultDuration = 20f;
-        [Tooltip("시간이 다했을 때 결과 대신 '도착!'만 보여 주는 시간(초).")]
+        [Tooltip("시간이 다했을 때 결과 대신 '체크인!'만 보여 주는 시간(초).")]
         [Min(0f)] [SerializeField] private float _timeUpDuration = 2.5f;
         [SerializeField] private DustField _dustField;
         [Tooltip("얼룩이 있는 스테이지만 지정한다. 비우면 먼지만으로 판정한다.")]
@@ -41,6 +43,18 @@ namespace OverCleaning.InGame
         [SerializeField] private GameScreen _gameScreen;
         [SerializeField] private RoundTimerBar _timerBar;
         [SerializeField] private TimeUpBanner _timeUpBanner;
+        [Tooltip("판이 끝난 뒤 남길 리뷰. 비우면 리뷰 없이 결과만 보여 준다.")]
+        [SerializeField] private ReviewBook _reviewBook;
+        [SerializeField] private ReviewCard _reviewCard;
+
+        /// <summary>서버가 판이 끝날 때 적는다. 리뷰의 별점, 리뷰 쓴 손님 번호, 내용.</summary>
+        private readonly NetworkVariable<int> _reviewStars = new NetworkVariable<int>();
+        private readonly NetworkVariable<int> _reviewerIndex = new NetworkVariable<int>();
+        private readonly NetworkVariable<FixedString512Bytes> _reviewComment =
+            new NetworkVariable<FixedString512Bytes>();
+
+        /// <summary>서버에서만 쓴다. 플레이를 시작할 때의 지저분함 점수. 별점의 기준이 된다.</summary>
+        private int _initialMessScore;
 
         /// <summary>서버가 정한다. 판이 끝나는 서버 시각.</summary>
         private readonly NetworkVariable<double> _endTime = new NetworkVariable<double>();
@@ -60,6 +74,9 @@ namespace OverCleaning.InGame
 
         /// <summary>이 기기에서 시간이 다한 것을 본 시각.</summary>
         private float _timeUpStartTime;
+
+        /// <summary>이 기기에서 리뷰 카드를 띄웠는가. 결과가 보이는 순간 한 번만 띄운다.</summary>
+        private bool _isReviewShown;
 
         private RoundState State => (RoundState)_state.Value;
 
@@ -85,7 +102,7 @@ namespace OverCleaning.InGame
         }
 
         /// <summary>
-        /// 판이 끝나면 모든 기기가 각자 자기 입력을 막는다. 시간이 다했으면 '도착!'도 띄운다.
+        /// 판이 끝나면 모든 기기가 각자 자기 입력을 막는다. 시간이 다했으면 '체크인!'도 띄운다.
         /// 플레이어는 씬마다 새로 스폰되므로 대기방에서 다시 풀 필요가 없다.
         /// </summary>
         private void OnStateChanged(int previous, int current)
@@ -134,6 +151,8 @@ namespace OverCleaning.InGame
                 {
                     _state.Value = (int)RoundState.Playing;
                     _endTime.Value = NetworkManager.ServerTime.Time + _roundDuration;
+                    if (_reviewBook != null)
+                        _initialMessScore = _reviewBook.Score(CollectLeftovers());
                 }
                 return;
             }
@@ -189,10 +208,42 @@ namespace OverCleaning.InGame
             }
         }
 
+        /// <summary>
+        /// 아직 남은 지저분함을 종류별로 센다. 리뷰가 별점과 내용을 정하는 데 쓴다.
+        /// 새로 따질 것이 생기면 그 종류 이름으로 개수를 더하면 된다.
+        /// </summary>
+        private Dictionary<string, int> CollectLeftovers()
+        {
+            var leftovers = new Dictionary<string, int>();
+            if (_dustField != null)
+                _dustField.AddRemainingByOrigin(leftovers);
+            if (_grimeField != null)
+                _grimeField.AddRemainingByKind(leftovers);
+            if (RemainingClumpDust > 0)
+                leftovers["Clump"] = RemainingClumpDust;
+            return leftovers;
+        }
+
+        /// <summary>서버에서만 부른다. 남은 것을 보고 리뷰를 써 모두에게 내려보낸다.</summary>
+        private void WriteReview()
+        {
+            if (_reviewBook == null)
+                return;
+
+            Dictionary<string, int> leftovers = CollectLeftovers();
+            int stars = _reviewBook.RateStars(_reviewBook.Score(leftovers), _initialMessScore);
+            FixedString512Bytes comment = default;
+            comment.CopyFromTruncated(_reviewBook.WriteComment(stars, leftovers));
+            _reviewStars.Value = stars;
+            _reviewerIndex.Value = Random.Range(0, Mathf.Max(1, _reviewBook.ReviewerCount));
+            _reviewComment.Value = comment;
+        }
+
         private void FinishRound(RoundState result)
         {
+            WriteReview();
             _state.Value = (int)result;
-            // '도착!'를 보여 주는 동안은 결과를 보는 시간에서 빼지 않는다.
+            // '체크인!'을 보여 주는 동안은 결과를 보는 시간에서 빼지 않는다.
             double timeUp = result == RoundState.Failed ? _timeUpDuration : 0.0;
             _returnTime = NetworkManager.ServerTime.Time + timeUp + _resultDuration;
         }
@@ -218,11 +269,11 @@ namespace OverCleaning.InGame
             GUI.matrix = previousMatrix;
         }
 
-        /// <summary>시간이 다한 뒤 결과 대신 '도착!'을 보여 주는 동안 참이다.</summary>
+        /// <summary>시간이 다한 뒤 결과 대신 '체크인!'을 보여 주는 동안 참이다.</summary>
         private bool IsShowingTimeUp =>
             State == RoundState.Failed && Time.unscaledTime - _timeUpStartTime < _timeUpDuration;
 
-        /// <summary>플레이 중에는 남은 시간 막대를, '도착!'이 끝나면 결과만 보이게 한다.</summary>
+        /// <summary>플레이 중에는 남은 시간 막대를, '체크인!'이 끝나면 결과만 보이게 한다.</summary>
         private void UpdateHud()
         {
             if (State == RoundState.Playing)
@@ -232,6 +283,27 @@ namespace OverCleaning.InGame
 
             if (State == RoundState.Failed && !IsShowingTimeUp)
                 _timeUpBanner.Hide();
+
+            bool isShowingResult = (State == RoundState.Cleared || State == RoundState.Failed) && !IsShowingTimeUp;
+            if (isShowingResult && HasReview && !_isReviewShown)
+                ShowReview();
+        }
+
+        private bool HasReview => _reviewBook != null && _reviewCard != null;
+
+        private void ShowReview()
+        {
+            _isReviewShown = true;
+            string nickname = "";
+            Texture2D portrait = null;
+            if (_reviewBook.ReviewerCount > 0)
+            {
+                ReviewBook.Reviewer reviewer = _reviewBook.GetReviewer(_reviewerIndex.Value);
+                nickname = reviewer.Nickname;
+                portrait = reviewer.Portrait;
+            }
+
+            _reviewCard.Show(nickname, portrait, _reviewStars.Value, _reviewComment.Value.ToString());
         }
 
         /// <summary>
@@ -274,6 +346,9 @@ namespace OverCleaning.InGame
             }
         }
 
+        /// <summary>리뷰 카드가 화면 위쪽 절반을 쓰므로, 결과판은 가운데에서 이만큼 아래부터 그린다.</summary>
+        private const float BelowReviewGap = 16f;
+
         private void DrawResultDashboard()
         {
             const float width = 420f;
@@ -282,7 +357,9 @@ namespace OverCleaning.InGame
 
             float height = 158f + scores.Length * 26f;
             float panelLeft = (HudStyle.VirtualScreen.x - width) * 0.5f;
-            float panelTop = (HudStyle.VirtualScreen.y - height) * 0.5f;
+            float panelTop = HasReview
+                ? HudStyle.VirtualScreen.y * 0.5f + BelowReviewGap
+                : (HudStyle.VirtualScreen.y - height) * 0.5f;
             HudStyle.Panel(new Rect(panelLeft, panelTop, width, height));
 
             bool cleared = State == RoundState.Cleared;

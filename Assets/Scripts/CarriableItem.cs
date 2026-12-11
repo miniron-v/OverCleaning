@@ -372,7 +372,23 @@ namespace OverCleaning.InGame
         private void ServerDrop()
         {
             Rigidbody holderBody = HolderBody;
+            if (holderBody != null && TryGetSnapDropPosition(holderBody, out Vector3 snapped))
+            {
+                ServerRelease(snapped);
+                return;
+            }
+
             ServerRelease(holderBody != null ? FindDropPosition(holderBody) : transform.position);
+        }
+
+        /// <summary>
+        /// 정해진 자리에 끌어당겨 놓을 수 있으면 그 자리를 돌려준다. 예: 화분은 표시된 자리
+        /// 근처에서 내려놓으면 그 자리에 딱 놓인다. 서버에서만 불린다.
+        /// </summary>
+        protected virtual bool TryGetSnapDropPosition(Rigidbody holderBody, out Vector3 position)
+        {
+            position = default;
+            return false;
         }
 
         /// <summary>
