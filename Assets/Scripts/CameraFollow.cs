@@ -8,7 +8,7 @@ namespace OverCleaning.InGame
     /// 자기 캐릭터를 일정한 거리에서 따라간다. 차에 타도 캐릭터가 좌석에 실제로 앉아 있으므로 그대로 따라간다.
     /// 대상은 자기 캐릭터가 스폰될 때 정해진다.
     /// 넓은 곳에서는 시야각을 키워 더 멀리 보여주고, 차에 타면 더 키운다.
-    /// 소파에 앉으면 천천히 낮게 내려와 캐릭터를 더 옆에서 본다. 앉은 동안은 커서를 숨기고, 마우스를 움직이면
+    /// 소파에 앉으면 천천히 낮게 내려와 소파가 어느 쪽을 향하든 캐릭터를 정면에서 본다. 앉은 동안은 커서를 숨기고, 마우스를 움직이면
     /// 지면과 수평인 방향을 기준으로 마우스가 있는 쪽으로 캐릭터 둘레를 조금 돌고, 마우스 휠로 가까이 당기거나 멀리 뺀다. 앉아서 졸면 졸음만큼 다가간다.
     /// 올려다보다 바닥에 닿으면 바닥 위에 머물 만큼만 천천히 다가가고, 다시 내려다보면 원래 줌으로 돌아간다.
     /// </summary>
@@ -68,6 +68,8 @@ namespace OverCleaning.InGame
         private float _seatBlend;
         /// <summary>마지막으로 앉은 자리의 높이. 일어나는 동안에도 이 높이에서 바닥으로 천천히 내려온다.</summary>
         private float _seatHeight;
+        /// <summary>마지막으로 앉은 자리에서 캐릭터 얼굴을 마주 보는 방향. 어느 쪽을 향한 자리든 정면에서 본다.</summary>
+        private float _seatFacingYaw;
         /// <summary>앉아서 보는 각도. x는 위아래(수평이 0), y는 앉은 방향에서 좌우로 돈 각도.</summary>
         private Vector2 _seatedLook;
         private Vector2 _seatedLookVelocity;
@@ -141,7 +143,7 @@ namespace OverCleaning.InGame
             Vector3 normalAngles = Quaternion.LookRotation(-_offset).eulerAngles;
             float blend = Mathf.SmoothStep(0f, 1f, _seatBlend);
             float pitch = Mathf.LerpAngle(normalAngles.x, _seatedLook.x, blend);
-            float yaw = Mathf.LerpAngle(normalAngles.y, normalAngles.y + _seatedLook.y, blend);
+            float yaw = Mathf.LerpAngle(normalAngles.y, _seatFacingYaw + _seatedLook.y, blend);
             float distance = Mathf.Lerp(_offset.magnitude, SeatedDistance(), blend);
 
             // 올려다보다 카메라가 바닥에 닿으면 바닥 위에 머물 만큼만 둘러보는 속도로 천천히 다가가고,
@@ -190,7 +192,11 @@ namespace OverCleaning.InGame
         {
             bool isSeated = IsSeated;
             if (isSeated && Target != null)
-                _seatHeight = Chair.LocalResting.Seat.position.y - Target.position.y;
+            {
+                Transform seat = Chair.LocalResting.Seat;
+                _seatHeight = seat.position.y - Target.position.y;
+                _seatFacingYaw = seat.eulerAngles.y + 180f;
+            }
             _seatBlend = Mathf.MoveTowards(_seatBlend, isSeated ? 1f : 0f, Time.deltaTime / _seatTransitionTime);
             // 앉아 쉬는 동안은 마우스 위치로만 둘러보므로 커서를 숨긴다.
             Cursor.visible = !isSeated;
