@@ -354,6 +354,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.PlayerNameTag
   _height: 2.6
   _fontSize: 20
+  _font: {fileID: 11400000, guid: 1ba70226eefd43643823f8778dbf221e, type: 2}
+  _fontMaterial: {fileID: 2100000, guid: a349fbaf5796d9e4b9cd3c0f94717d63, type: 2}
 --- !u!114 &650936910112136055
 MonoBehaviour:
   m_ObjectHideFlags: 0
