@@ -28,10 +28,16 @@ namespace OverCleaning.Lobby
         private int _visibleFloor = -1;
         private bool _isCarVisible = true;
 
+        public static event System.Action VisibleFloorChanged;
+
+        /// <summary>해당 높이의 호텔 층. 호텔이 없는 씬은 모두 같은 층으로 취급한다.</summary>
+        public static int GetFloorAt(float height) =>
+            _instance != null ? _instance._elevator.GetFloorAt(height) : -1;
+
         /// <summary>그 자리가 지금 그리지 않는 층인지. 머리 위 이름표처럼 따로 그리는 것도 숨길 때 쓴다. 호텔이 없으면 false.</summary>
         public static bool IsHidden(Vector3 position) =>
             _instance != null && _instance._visibleFloor >= 0 &&
-            _instance._elevator.GetFloorAt(position.y) != _instance._visibleFloor;
+            GetFloorAt(position.y) != _instance._visibleFloor;
 
         private void OnDestroy()
         {
@@ -72,6 +78,7 @@ namespace OverCleaning.Lobby
                 foreach (Renderer floorRenderer in _floorRenderers)
                     floorRenderer.enabled = index == floor;
             }
+            VisibleFloorChanged?.Invoke();
         }
 
         private void SetCarVisible(bool isVisible)

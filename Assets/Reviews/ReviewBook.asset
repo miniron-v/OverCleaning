@@ -36,6 +36,11 @@ MonoBehaviour:
     Lines:
     - "\uC6F0\uC2DC\uCF54\uAE30 \uD138\uC774 \uC5EC\uAE30\uC800\uAE30 \uBD99\uC5B4
       \uC788\uC5B4\uC694."
+  - Kind: "Fur:\uACE0\uC591\uC774"
+    Weight: 1
+    MinCount: 1
+    Lines:
+    - "\uACE0\uC591\uC774 \uC0DD\uC120 \uAC04\uC2DD\uC774 \uBC14\uB2E5\uC5D0 \uB5A8\uC5B4\uC838 \uC788\uC5C8\uC5B4\uC694."
   - Kind: Clump
     Weight: 1
     MinCount: 1

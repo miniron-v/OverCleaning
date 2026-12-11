@@ -50,22 +50,11 @@ namespace OverCleaning.InGame
         /// 든 사람은 걸레가 실제로 향한 쪽을 본다. 걸레가 부드럽게 도는 동안
         /// 몸도 같이 따라 돌아, 몸만 먼저 홱 돌아 보이지 않는다.
         /// </summary>
-        public override Vector3 HeldFacingDirection => WipeForward;
-
-        /// <summary>걸레를 앞으로 숙여도 바닥면에 평평한 앞 방향. 닦는 자리와 바라보기에 쓴다.</summary>
-        private Vector3 WipeForward
-        {
-            get
-            {
-                Vector3 forward = transform.forward;
-                forward.y = 0f;
-                return forward.sqrMagnitude > 0.000001f ? forward.normalized : transform.forward;
-            }
-        }
+        public override Vector3 HeldFacingDirection => transform.forward;
 
         private Vector3 WipePosition =>
             (_wipePoint != null ? _wipePoint.position : transform.position) +
-            WipeForward * _wipeForwardOffset;
+            transform.forward * _wipeForwardOffset;
 
         /// <summary>창문 얼룩만 연타로 닦는다. 바닥 얼룩은 문질러야 한다.</summary>
         private bool IsTapMode => _targetKind == GrimeKind.Window;
@@ -95,15 +84,16 @@ namespace OverCleaning.InGame
                 return;
 
             Quaternion target = Quaternion.LookRotation(facingDirection, Vector3.up);
-            // 바닥 걸레는 머리를 앞으로 숙여 앞쪽을 눌러 닦는 느낌을 준다. 창문닦이는 그대로 선다.
-            if (!IsTapMode && _forwardTilt > 0f)
-                target *= Quaternion.Euler(_forwardTilt, 0f, 0f);
             float alpha = 1f - Mathf.Exp(-_aimSmoothing * Time.fixedDeltaTime);
             transform.rotation = Quaternion.Slerp(transform.rotation, target, alpha);
         }
 
         protected override void OnCarryChanged()
         {
+            // 닦는 지점에 붙인 걸레 모델만 숙인다. 몸통 충돌 상자는 바닥과 수평을 유지한다.
+            if (!IsTapMode && _wipePoint != null)
+                _wipePoint.localRotation = Quaternion.Euler(IsHeld ? _forwardTilt : 0f, 0f, 0f);
+
             _hasLastWipePosition = false;
             _rubAccumulated = 0f;
             _scrubPhase = 0f;

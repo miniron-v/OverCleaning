@@ -127,24 +127,17 @@ namespace OverCleaning.EditorTools
         {
             GameObject vacuumObject = new GameObject("Vacuum");
             vacuumObject.transform.position = new Vector3(2f, 0f, -4f);
-            BoxCollider collider = vacuumObject.AddComponent<BoxCollider>();
-            collider.size = new Vector3(0.8f, 0.96f, 1.2f);
-            collider.center = new Vector3(0f, 0.5f, 0.85f);
+            vacuumObject.AddComponent<BoxCollider>();
             AddCarriableNetworking(vacuumObject);
-
-            GameObject suctionPoint = new GameObject("Suction Point");
-            suctionPoint.transform.SetParent(vacuumObject.transform, false);
-            suctionPoint.transform.localPosition = new Vector3(0f, 0.03f, 1.4f);
 
             Vacuum vacuum = vacuumObject.AddComponent<Vacuum>();
             SerializedObject serialized = new SerializedObject(vacuum);
-            serialized.FindProperty("_suctionPoint").objectReferenceValue = suctionPoint.transform;
             serialized.FindProperty("_dustField").objectReferenceValue = dustField;
             serialized.FindProperty("_trashCan").objectReferenceValue = trashCan;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             // 겉모습을 그리면서 노즐 Renderer 연결까지 맞춰 준다.
-            LivingRoomBuilder.RestyleVacuum();
+            LivingRoomBuilder.RestyleVacuum(vacuum);
         }
 
         /// <summary>들고 나르기에 필요한 네트워크 부품. 본 씬의 청소기와 같은 설정이다.</summary>

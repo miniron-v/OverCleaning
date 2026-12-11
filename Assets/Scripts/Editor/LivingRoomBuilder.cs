@@ -48,7 +48,8 @@ namespace OverCleaning.EditorTools
             BuildStudyCorner(root);
             BuildDiningRoom(root);
             BuildCorridor(root);
-            RestyleVacuum();
+            foreach (Vacuum vacuum in Object.FindObjectsByType<Vacuum>())
+                RestyleVacuum(vacuum);
             RestyleTrashCan();
 
             EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
@@ -218,48 +219,21 @@ namespace OverCleaning.EditorTools
             AssignMaterial("Partition Right", sage);
         }
 
-        /// <summary>
-        /// 청소기를 캐니스터형으로 다시 그린다. Collider와 흡입구는 그대로 두고
-        /// 겉모습만 바꾸며, 상태색을 보여 주는 노즐 Renderer를 새 노즐로 이어 준다.
-        /// </summary>
-        internal static void RestyleVacuum()
+        /// <summary>짧은 직립형 청소기의 흡입구와 상태 표시등을 모델에 맞춘다.</summary>
+        internal static void RestyleVacuum(Vacuum vacuum)
         {
-            GameObject vacuumObject = GameObject.Find("Vacuum");
-            if (vacuumObject == null)
-                return;
-            ClearVisualChildren(vacuumObject.transform, "Suction Point");
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CompactVacuum.prefab");
+            ClearVisualChildren(vacuum.transform);
+            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(prefab, vacuum.transform);
+            BoxCollider collider = vacuum.GetComponent<BoxCollider>();
+            collider.center = new Vector3(0f, 0.55f, 0.49f);
+            collider.size = new Vector3(0.54f, 1.06f, 0.52f);
 
-            Material red = GetMaterial("Vacuum Red", new Color(0.66f, 0.26f, 0.24f));
-            Material dark = GetMaterial("Appliance Dark", new Color(0.2f, 0.21f, 0.23f));
-            Material light = GetMaterial("Nozzle Light", new Color(0.86f, 0.86f, 0.86f));
-            Transform parent = vacuumObject.transform;
-
-            // 눕힌 캡슐 몸통과 바퀴. 끄는 캐니스터 청소기 모양이다.
-            Shape(parent, "Vacuum Body", PrimitiveType.Capsule, new Vector3(0f, 0.42f, 0.8f),
-                new Vector3(0.6f, 0.5f, 0.62f), Quaternion.Euler(90f, 0f, 0f), red);
-            Shape(parent, "Vacuum Body Stripe", PrimitiveType.Cube, new Vector3(0f, 0.63f, 0.8f),
-                new Vector3(0.5f, 0.05f, 0.72f), Quaternion.identity, dark);
-            Shape(parent, "Vacuum Wheel Left", PrimitiveType.Cylinder, new Vector3(-0.34f, 0.2f, 0.55f),
-                new Vector3(0.4f, 0.05f, 0.4f), Quaternion.Euler(0f, 0f, 90f), dark);
-            Shape(parent, "Vacuum Wheel Right", PrimitiveType.Cylinder, new Vector3(0.34f, 0.2f, 0.55f),
-                new Vector3(0.4f, 0.05f, 0.4f), Quaternion.Euler(0f, 0f, 90f), dark);
-            Shape(parent, "Vacuum Caster", PrimitiveType.Sphere, new Vector3(0f, 0.12f, 0.35f),
-                new Vector3(0.24f, 0.24f, 0.24f), Quaternion.identity, dark);
-            Shape(parent, "Vacuum Handle", PrimitiveType.Cube, new Vector3(0f, 0.8f, 0.42f),
-                new Vector3(0.26f, 0.05f, 0.34f), Quaternion.Euler(-35f, 0f, 0f), dark);
-            Shape(parent, "Vacuum Pipe", PrimitiveType.Cube, new Vector3(0f, 0.3f, 1.18f),
-                new Vector3(0.14f, 0.09f, 0.52f), Quaternion.Euler(40f, 0f, 0f), dark);
-            GameObject nozzle = Shape(parent, "Vacuum Nozzle", PrimitiveType.Cube,
-                new Vector3(0f, 0.1f, 1.38f), new Vector3(0.62f, 0.16f, 0.28f), Quaternion.identity, light);
-
-            Vacuum vacuum = vacuumObject.GetComponent<Vacuum>();
-            if (vacuum != null)
-            {
-                SerializedObject serialized = new SerializedObject(vacuum);
-                serialized.FindProperty("_nozzleRenderer").objectReferenceValue =
-                    nozzle.GetComponent<Renderer>();
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-            }
+            SerializedObject serialized = new SerializedObject(vacuum);
+            serialized.FindProperty("_suctionPoint").objectReferenceValue = model.transform.Find("Suction Point");
+            serialized.FindProperty("_nozzleRenderer").objectReferenceValue =
+                model.transform.Find("Nozzle Light").GetComponent<Renderer>();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>쓰레기통을 페달 달린 원통으로 다시 그린다. Collider는 그대로 둔다.</summary>
@@ -289,15 +263,11 @@ namespace OverCleaning.EditorTools
                 new Vector3(0.08f, 0.22f, 0.2f), Quaternion.identity, rim);
         }
 
-        /// <summary>남길 이름만 빼고 자식을 지운다. 겉모습을 새로 그리기 전에 부른다.</summary>
-        private static void ClearVisualChildren(Transform parent, string keepName = null)
+        /// <summary>겉모습을 다시 만들기 전에 기존 모델을 지운다.</summary>
+        private static void ClearVisualChildren(Transform parent)
         {
             for (int index = parent.childCount - 1; index >= 0; index--)
-            {
-                Transform child = parent.GetChild(index);
-                if (child.name != keepName)
-                    Object.DestroyImmediate(child.gameObject);
-            }
+                Object.DestroyImmediate(parent.GetChild(index).gameObject);
         }
 
         /// <summary>장식 도형. 겉모습일 뿐이므로 Collider는 두지 않는다.</summary>
