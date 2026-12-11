@@ -78,8 +78,7 @@ namespace OverCleaning.InGame
 
         /// <summary>
         /// 들고 있는 동안 든 사람의 모델이 바라볼 방향. 0이면 물건이 방향을 정하지 않아
-        /// 모델은 평소대로 돈다. 물건의 실제 방향을 돌려주면, 물건이 벽에 막혀 못 도는 동안
-        /// 든 사람도 돌지 않고 끌면서 움직이는 모습이 된다.
+        /// 모델은 평소대로 돈다. 방향을 지정하면 모델이 들고 있는 물건의 회전을 따른다.
         /// </summary>
         public virtual Vector3 HeldFacingDirection => Vector3.zero;
 
@@ -349,7 +348,7 @@ namespace OverCleaning.InGame
             }
             // 거리는 서버가 다시 확인한다. 안내만 믿으면 늦은 요청이 멀리서 통한다.
             // 거리만 맞으면 언제나 들 수 있다. 자리가 좁아 물건이 벽에 걸치더라도
-            // 드는 것 자체는 막지 않는다. 돌리기는 AimAt이 알아서 벽 앞에서 멈춘다.
+            // 드는 것 자체는 막지 않는다. 든 뒤의 위치와 방향은 각 물건의 AimAt이 정한다.
             if (!IsInPickUpRange(holderBody.position))
             {
                 Debug.Log($"너무 멀어 들 수 없습니다({ItemName}).", this);

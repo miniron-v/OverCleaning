@@ -282,8 +282,6 @@ MonoBehaviour:
   _dustCapacity: 50
   _emptyDustPerSecond: 10
   _turnSpeed: 420
-  _threadNarrowGaps: 1
-  _gapThreadAssist: 2.5
 --- !u!114 &33036083
 MonoBehaviour:
   m_ObjectHideFlags: 0
