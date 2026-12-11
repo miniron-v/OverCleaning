@@ -52,13 +52,12 @@ namespace OverCleaning.InGame
         [Tooltip("부딪칠 때 주변에 흩어질 털먼지 수. 흩어진 먼지는 다시 빨아들여야 한다.")]
         [Min(0)] [SerializeField] private int _furDustCount = 10;
         [Min(0.1f)] [SerializeField] private float _furDustRadius = 1.5f;
-        [Tooltip("흩어질 털먼지 모양. 아무 이미지나 지정할 수 있고, 비우면 바닥 먼지 모양 중 아무거나 쓴다.")]
-        [SerializeField] private Texture2D _furDustTexture;
 
         /// <summary>서버가 정한다. 이 시각(서버 시간)까지 기절이다.</summary>
         private readonly NetworkVariable<double> _stunnedUntil = new NetworkVariable<double>();
 
         private PlayerMovement _playerMovement;
+        private PlayerCharacter _character;
         private PlayerInteractor _interactor;
         private Rigidbody _body;
         private DustField _dustField;
@@ -77,6 +76,7 @@ namespace OverCleaning.InGame
         private void Awake()
         {
             _playerMovement = GetComponent<PlayerMovement>();
+            _character = GetComponent<PlayerCharacter>();
             _interactor = GetComponent<PlayerInteractor>();
             _body = GetComponent<Rigidbody>();
         }
@@ -209,7 +209,9 @@ namespace OverCleaning.InGame
             if (heldItem != null)
                 heldItem.ServerForceDrop();
 
-            SpillFurDustRpc(_body.position, Random.Range(1, int.MaxValue));
+            // 캐릭터를 다시 골라도 모든 기기에서 충돌 당시의 모양을 쓴다.
+            int characterIndex = _character != null ? _character.SelectedIndex : -1;
+            SpillFurDustRpc(_body.position, Random.Range(1, int.MaxValue), characterIndex);
 
             // 제 기기에서 충돌을 못 잡은 쪽도 튕겨나도록 주인에게 알린다.
             KnockbackRpc(knockbackDirection, knockbackSpeed);
@@ -248,14 +250,17 @@ namespace OverCleaning.InGame
 
         /// <summary>털먼지는 모두의 바닥에 같은 자리로 흩어져야 한다. 시드로 맞춘다.</summary>
         [Rpc(SendTo.Everyone)]
-        private void SpillFurDustRpc(Vector3 center, int seed)
+        private void SpillFurDustRpc(Vector3 center, int seed, int characterIndex)
         {
             if (_furDustCount <= 0)
                 return;
             if (_dustField == null)
                 _dustField = FindFirstObjectByType<DustField>();
-            if (_dustField != null)
-                _dustField.SpillDust(center, _furDustRadius, _furDustCount, seed, _furDustTexture);
+            if (_dustField == null)
+                return;
+
+            Texture2D texture = _character != null ? _character.GetCrashDustTexture(characterIndex) : null;
+            _dustField.SpillDust(center, _furDustRadius, _furDustCount, seed, texture);
         }
 
         private void OnGUI()

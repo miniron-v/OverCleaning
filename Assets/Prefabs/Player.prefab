@@ -326,7 +326,6 @@ MonoBehaviour:
   _knockbackSpeed: 5
   _furDustCount: 5
   _furDustRadius: 1.5
-  _furDustTexture: {fileID: 2800000, guid: 973ab1b4cf52476293979728166c29d1, type: 3}
 --- !u!114 &912834710293847562
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -372,10 +371,13 @@ MonoBehaviour:
   _characters:
   - Name: 햄스터
     Model: {fileID: 4159474066832257993}
+    CrashDustTexture: {fileID: 2800000, guid: 973ab1b4cf52476293979728166c29d1, type: 3}
   - Name: 웰시코기
     Model: {fileID: 734107724126808035}
+    CrashDustTexture: {fileID: 2800000, guid: 6b646f3abdab43dcb42086ddaa64f558, type: 3}
   - Name: 고양이
     Model: {fileID: 2904054366869353386}
+    CrashDustTexture: {fileID: 2800000, guid: 9fa46846a9cb4ab1987db7f0701dbbd5, type: 3}
 --- !u!1 &939562278696158235
 GameObject:
   m_ObjectHideFlags: 0

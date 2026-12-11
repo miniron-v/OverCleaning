@@ -64,6 +64,7 @@ namespace OverCleaning.InGame
 
         /// <summary>실제로 파티클에 쓰인 모양 목록. 비어 있던 경우의 기본 모양까지 반영한다.</summary>
         private List<Texture2D> _activeTextures;
+        private int _floorTextureCount;
         private ParticleSystem.Particle[] _renderBuffer;
         private ParticleSystem.Particle[] _particles;
         private Material[] _runtimeMaterials;
@@ -242,6 +243,7 @@ namespace OverCleaning.InGame
 
             // 쏟을 때 모양을 지정할 수 있도록, 실제로 쓰인 모양 목록을 들고 있는다.
             _activeTextures = textures;
+            _floorTextureCount = textures.Count;
 
             _particleSystems = new ParticleSystem[textures.Count];
             _runtimeMaterials = new Material[textures.Count];
@@ -372,7 +374,7 @@ namespace OverCleaning.InGame
                 if (TryFindPosition(ChooseFloorIndex(), size, out Vector3 position))
                 {
                     _particles[RemainingDustCount] = CreateParticle(position, size);
-                    _textureIndices[RemainingDustCount] = Random.Range(0, _particleSystems.Length);
+                    _textureIndices[RemainingDustCount] = Random.Range(0, _floorTextureCount);
                     // 만든 순서를 그대로 이름으로 쓴다. 같은 시드로 만들었으므로 모두에게서 같은
                     // 먼지가 같은 번호를 받는다. 지울 때 자리가 바뀌어도 번호는 따라다닌다.
                     _dustIds[RemainingDustCount] = RemainingDustCount;
@@ -739,7 +741,7 @@ namespace OverCleaning.InGame
                 }
                 _textureIndices[RemainingDustCount] = fixedTextureIndex >= 0
                     ? fixedTextureIndex
-                    : Random.Range(0, _particleSystems.Length);
+                    : Random.Range(0, _floorTextureCount);
                 // 흡입되어 비었던 자리를 다시 쓴다. 그 자리에는 아직 살아 있는 먼지의 번호와
                 // 흡입 상태가 남아 있으므로, 새 번호를 붙이고 상태를 지운다.
                 _dustIds[RemainingDustCount] = _nextDustId++;

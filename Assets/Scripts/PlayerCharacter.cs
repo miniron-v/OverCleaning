@@ -15,6 +15,7 @@ namespace OverCleaning.InGame
         {
             public string Name;
             public GameObject Model;
+            public Texture2D CrashDustTexture;
         }
 
         [Tooltip("고를 수 있는 캐릭터. 모델은 모두 Player 아래에 두고, 첫 번째만 켜 둔다.")]
@@ -27,10 +28,14 @@ namespace OverCleaning.InGame
         public static int LocalIndex { get; set; }
 
         public int Count => _characters.Length;
+        public int SelectedIndex => _index.Value;
 
         public string GetName(int index) => _characters[index].Name;
 
         public GameObject GetModel(int index) => _characters[index].Model;
+
+        public Texture2D GetCrashDustTexture(int index) =>
+            index >= 0 && index < Count ? _characters[index].CrashDustTexture : null;
 
         public override void OnNetworkSpawn()
         {
