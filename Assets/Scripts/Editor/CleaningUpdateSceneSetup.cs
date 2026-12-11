@@ -341,8 +341,9 @@ namespace OverCleaning.EditorTools
             var random = new System.Random(20261018);
 
             var parent = new GameObject("Floor Stains");
+            const int floorStainCount = 3;
             int created = 0;
-            for (int attempt = 0; attempt < 120 && created < 6; attempt++)
+            for (int attempt = 0; attempt < 120 && created < floorStainCount; attempt++)
             {
                 Collider floor = floors[created % floors.Length];
                 Bounds bounds = floor.bounds;
@@ -363,7 +364,7 @@ namespace OverCleaning.EditorTools
                 created++;
             }
 
-            if (created < 6)
+            if (created < floorStainCount)
                 Debug.LogWarning($"바닥 얼룩을 {created}개만 놓았습니다. 자리가 부족합니다.");
         }
 
