@@ -15,6 +15,15 @@ namespace OverCleaning.InGame
         [SerializeField] private Transform _model;
         [Min(1f)] [SerializeField] private float _turnSpeed = 720f;
 
+        [Header("졸기")]
+        [Tooltip("다 잠들었을 때 앞으로 숙이는 각도.")]
+        [SerializeField] private float _dozeTilt = 30f;
+        [Tooltip("졸 때 좌우로 꾸벅이는 각도.")]
+        [SerializeField] private float _dozeSway = 5f;
+        [Tooltip("깜짝 놀라 튀어 오르는 높이와 시간(초).")]
+        [SerializeField] private float _startleHeight = 0.35f;
+        [Min(0.05f)] [SerializeField] private float _startleDuration = 0.35f;
+
         /// <summary>1초에 이만큼(m) 넘게 움직이면 걷는 동작을 한다. 걷는 속도(5)보다 한참 작다.</summary>
         private const float WalkingSpeed = 0.5f;
 
@@ -35,8 +44,15 @@ namespace OverCleaning.InGame
         /// </summary>
         public Transform SeatPoint { get; set; }
 
+        /// <summary>앉아서 조는 정도. 0은 깨어 있음, 1은 다 잠듦. 앉은 동안만 모델을 숙인다.</summary>
+        public float Drowsiness { get; set; }
+
         private NetworkObject _networkObject;
         private Vector3 _modelLocalPosition;
+        private float _startleTime = -10f;
+
+        /// <summary>졸다가 깜짝 놀라 깬다. 앉은 자리에서 튀어 오르며 뒤로 젖힌다.</summary>
+        public void Startle() => _startleTime = Time.time;
 
         private void Awake()
         {
@@ -60,13 +76,19 @@ namespace OverCleaning.InGame
                 _animator = _model.GetComponentInChildren<Animator>();
             if (_animator != null)
                 _animator.SetBool(IsWalkingId, isWalking);
+            // 놀란 순간 1, 짧게 튀어 올랐다 내려앉으며 0이 된다.
+            float startle = Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.time - _startleTime) / _startleDuration));
             if (SeatPoint != null)
-                _model.position = SeatPoint.position;
+                _model.position = SeatPoint.position + Vector3.up * (_startleHeight * startle);
             else
                 _model.localPosition = _modelLocalPosition;
             if (FacingTarget != null)
             {
-                _model.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(FacingTarget.forward, Vector3.up), Vector3.up);
+                // 앉은 자리를 축으로 졸수록 앞으로 숙이고 천천히 좌우로 꾸벅인다. 놀라면 뒤로 젖힌다.
+                float doze = SeatPoint != null ? Drowsiness : 0f;
+                Quaternion lean = Quaternion.Euler(doze * _dozeTilt - startle * 15f, 0f,
+                    Mathf.Sin(Time.time * 1.5f) * _dozeSway * doze);
+                _model.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(FacingTarget.forward, Vector3.up), Vector3.up) * lean;
                 return;
             }
 
