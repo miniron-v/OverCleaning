@@ -10,6 +10,7 @@ namespace OverCleaning.InGame
     /// 넓은 곳에서는 시야각을 키워 더 멀리 보여주고, 차에 타면 더 키운다.
     /// 소파에 앉으면 천천히 낮게 내려와 캐릭터를 더 옆에서 본다. 앉은 동안은 커서를 숨기고, 마우스를 움직이면
     /// 지면과 수평인 방향을 기준으로 마우스가 있는 쪽으로 캐릭터 둘레를 조금 돌고, 마우스 휠로 가까이 당기거나 멀리 뺀다. 앉아서 졸면 졸음만큼 다가간다.
+    /// 올려다보다 바닥에 닿으면 바닥 위에 머물 만큼만 천천히 다가가고, 다시 내려다보면 원래 줌으로 돌아간다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -45,6 +46,9 @@ namespace OverCleaning.InGame
         [Tooltip("앉아서 다 잠들었을 때 다가가는 거리(m). 졸수록 이만큼까지 다가가고, 깨면 휠로 정한 거리로 돌아간다. 가장 가까운 줌보다 다가가지는 않는다.")]
         [Min(0f)] [SerializeField] private float _dozeApproachDistance = 2f;
 
+        [Tooltip("앉아서 올려다볼 때 카메라가 바닥(캐릭터 발 높이)에서 떨어져 있는 최소 높이(m). 닿으면 이 높이에 머물 만큼만 다가간다.")]
+        [Min(0f)] [SerializeField] private float _floorClearance = 0.2f;
+
         [Tooltip("넓게 볼 때의 시야각. 평소 시야각은 카메라에 설정된 값이다.")]
         [Range(1f, 179f)] [SerializeField] private float _wideFieldOfView = 45f;
 
@@ -73,6 +77,9 @@ namespace OverCleaning.InGame
         private float _zoom;
         private float _targetZoom;
         private float _zoomVelocity;
+        /// <summary>바닥에 막혀 줌으로 정한 거리보다 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
+        private float _floorApproach;
+        private float _floorApproachVelocity;
 
         // 부딪침·미끄러짐 때 주는 화면 흔들림. 자리는 매 프레임 새로 구하므로 더한 변위를 걷어낼 필요가 없다.
         private float _shakeAmplitude;
@@ -136,6 +143,18 @@ namespace OverCleaning.InGame
             float pitch = Mathf.LerpAngle(normalAngles.x, _seatedLook.x, blend);
             float yaw = Mathf.LerpAngle(normalAngles.y, normalAngles.y + _seatedLook.y, blend);
             float distance = Mathf.Lerp(_offset.magnitude, SeatedDistance(), blend);
+
+            // 올려다보다 카메라가 바닥에 닿으면 바닥 위에 머물 만큼만 둘러보는 속도로 천천히 다가가고,
+            // 다 다가가기 전에는 지금 거리에서 바닥에 닿지 않는 각도까지만 내려간다. 다시 내려다보면 천천히 멀어진다.
+            if (Target != null)
+            {
+                float heightAboveFloor = Mathf.Max(0f, _focus.y - Target.position.y - _floorClearance);
+                float descent = Mathf.Sin(-pitch * Mathf.Deg2Rad);
+                float targetApproach = descent > 0f ? Mathf.Max(0f, distance - heightAboveFloor / descent) : 0f;
+                _floorApproach = Mathf.SmoothDamp(_floorApproach, targetApproach, ref _floorApproachVelocity, _seatedLookSmoothTime);
+                distance = Mathf.Max(0.1f, distance - _floorApproach);
+                pitch = Mathf.Max(pitch, -Mathf.Asin(Mathf.Clamp01(heightAboveFloor / distance)) * Mathf.Rad2Deg);
+            }
 
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             transform.position = _focus - transform.forward * distance;
