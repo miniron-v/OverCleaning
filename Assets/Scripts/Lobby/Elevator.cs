@@ -168,6 +168,26 @@ namespace OverCleaning.Lobby
         /// <summary>몸은 물리로 움직이므로 칸에 싣는 일도 물리 단계에서 한다.</summary>
         private void FixedUpdate() => CarryLocalPlayer();
 
+        /// <summary>
+        /// 다른 사람의 높이는 네트워크로 늦게 와서, 칸이 움직이는 동안 바닥에 묻히거나 떠 보인다.
+        /// 칸 바닥 위에 있는 다른 사람은 이 기기가 그린 칸 바닥 높이에 맞춰 그린다.
+        /// NetworkTransform이 다른 사람의 자리를 정한(PreLateUpdate) 뒤라 LateUpdate에서 고친다.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (!IsSpawned)
+                return;
+            float height = _car.position.y;
+            foreach (NetworkObject spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
+            {
+                if (!spawned.IsPlayerObject || spawned.IsOwner || !IsAboveCar(spawned.transform.position))
+                    continue;
+                Vector3 position = spawned.transform.position;
+                position.y = height;
+                spawned.transform.position = position;
+            }
+        }
+
         [Rpc(SendTo.Server)]
         private void CallRpc(int floor)
         {
