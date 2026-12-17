@@ -8,8 +8,9 @@ namespace OverCleaning.InGame
     /// 루트를 돌리면 들고 있는 청소기가 충돌 검사 없이 함께 돌아가므로 모델만 돌린다.
     /// 이동은 위치 변화로, 든 물건은 자식 관계로 읽으므로 둘 다 입력 없이도
     /// 원격 플레이어가 같은 방향을 본다. 걷는 동작도 같은 위치 변화로 정한다.
+    /// 조는 정도와 깜짝 깨는 순간은 주인이 정해 모두에게 알린다.
     /// </summary>
-    public sealed class PlayerModelFacing : MonoBehaviour
+    public sealed class PlayerModelFacing : NetworkBehaviour
     {
         [Tooltip("돌릴 모델. 고를 수 있는 캐릭터 모델을 모두 자식으로 둔다.")]
         [SerializeField] private Transform _model;
@@ -44,19 +45,35 @@ namespace OverCleaning.InGame
         /// </summary>
         public Transform SeatPoint { get; set; }
 
-        /// <summary>앉아서 조는 정도. 0은 깨어 있음, 1은 다 잠듦. 앉은 동안만 모델을 숙인다.</summary>
-        public float Drowsiness { get; set; }
+        /// <summary>앉아서 조는 정도. 0은 깨어 있음, 1은 다 잠듦. 앉은 동안만 모델을 숙인다. 주인만 바꿀 수 있다.</summary>
+        public float Drowsiness
+        {
+            get => _drowsiness.Value;
+            set
+            {
+                if (IsOwner)
+                    _drowsiness.Value = value;
+            }
+        }
 
-        private NetworkObject _networkObject;
+        private readonly NetworkVariable<float> _drowsiness =
+            new NetworkVariable<float>(writePerm: NetworkVariableWritePermission.Owner);
         private Vector3 _modelLocalPosition;
         private float _startleTime = -10f;
 
-        /// <summary>졸다가 깜짝 놀라 깬다. 앉은 자리에서 튀어 오르며 뒤로 젖힌다.</summary>
-        public void Startle() => _startleTime = Time.time;
+        /// <summary>졸다가 깜짝 놀라 깬다. 앉은 자리에서 튀어 오르며 뒤로 젖힌다. 주인이 부르면 다른 화면에서도 놀란다.</summary>
+        public void Startle()
+        {
+            _startleTime = Time.time;
+            if (IsOwner)
+                StartleRpc();
+        }
+
+        [Rpc(SendTo.NotMe)]
+        private void StartleRpc() => _startleTime = Time.time;
 
         private void Awake()
         {
-            _networkObject = GetComponent<NetworkObject>();
             _modelLocalPosition = _model.localPosition;
         }
 
@@ -98,9 +115,7 @@ namespace OverCleaning.InGame
             // 그 방향을 따르고, 아니면 물건이 놓인 쪽을 본다. 장착한 물건이 몸 중심에 붙어
             // 방향을 알 수 없을 때만 이동 방향을 그대로 쓴다.
             Vector3 direction = Vector3.zero;
-            Transform lifted = _networkObject != null && _networkObject.IsSpawned
-                ? CoopCarriable.FindLiftedBy(_networkObject.OwnerClientId)
-                : null;
+            Transform lifted = IsSpawned ? CoopCarriable.FindLiftedBy(OwnerClientId) : null;
             if (lifted != null)
                 direction = lifted.position - transform.position;
             CarriableItem heldItem = direction.sqrMagnitude < 0.000001f
