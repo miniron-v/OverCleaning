@@ -147,43 +147,56 @@ namespace OverCleaning.InGame
         /// <summary>
         /// 각도와 거리를 정한 뒤 가운데 둘 점에서 그만큼 물러난다. 앉고 일어날 때와 둘레를 돌 때도
         /// 각도와 거리만 바뀌므로 캐릭터는 늘 화면 가운데에 있다.
+        /// 앉은 시점을 먼저 방 안에 맞춘 뒤 평소 시점과 섞는다. 앉고 일어나며 도는 도중의 각도로 벽을 살피면
+        /// 지나는 길의 벽과 천장에 끌려 다가갔다가 물러나기 때문이다.
         /// </summary>
         private void ApplyView()
         {
             Vector3 normalAngles = Quaternion.LookRotation(-_offset).eulerAngles;
             float blend = Mathf.SmoothStep(0f, 1f, _seatBlend);
-            float pitch = Mathf.LerpAngle(normalAngles.x, _seatedLook.x, blend);
-            float yaw = Mathf.LerpAngle(normalAngles.y, _seatFacingYaw + _seatedLook.y, blend);
-            float distance = Mathf.Lerp(_offset.magnitude, SeatedDistance(), blend);
+            float seatedPitch = _seatedLook.x;
+            float seatedYaw = _seatFacingYaw + _seatedLook.y;
+            float seatedDistance = SeatedDistance();
+            if (blend > 0f && Target != null)
+            {
+                FitSeatedView(ref seatedPitch, seatedYaw, ref seatedDistance);
+            }
+            else
+            {
+                // 서 있으면 다가간 거리를 비워, 다음에 앉을 때 지난번 거리에서 물러나며 시작하지 않게 한다.
+                _floorApproach = _floorApproachVelocity = 0f;
+                _wallApproach = _wallApproachVelocity = 0f;
+            }
 
+            float pitch = Mathf.LerpAngle(normalAngles.x, seatedPitch, blend);
+            float yaw = Mathf.LerpAngle(normalAngles.y, seatedYaw, blend);
+            float distance = Mathf.Lerp(_offset.magnitude, seatedDistance, blend);
+            transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            transform.position = _focus - transform.forward * distance;
+        }
+
+        /// <summary>앉은 시점의 각도와 거리를 바닥 위, 천장 아래, 벽 안에 맞춘다. 가구는 살피지 않으므로 소파 등에 가려지는 것은 그대로 둔다.</summary>
+        private void FitSeatedView(ref float pitch, float yaw, ref float distance)
+        {
             // 올려다보다 카메라가 바닥에 닿으면 바닥 위에 머물 만큼만 둘러보는 속도로 천천히 다가가고,
             // 다 다가가기 전에는 지금 거리에서 바닥에 닿지 않는 각도까지만 내려간다. 다시 내려다보면 천천히 멀어진다.
-            if (Target != null)
-            {
-                float heightAboveFloor = Mathf.Max(0f, _focus.y - Target.position.y - _floorClearance);
-                float descent = Mathf.Sin(-pitch * Mathf.Deg2Rad);
-                float targetApproach = descent > 0f ? Mathf.Max(0f, distance - heightAboveFloor / descent) : 0f;
-                _floorApproach = Mathf.SmoothDamp(_floorApproach, targetApproach, ref _floorApproachVelocity, _seatedLookSmoothTime);
-                distance = Mathf.Max(0.1f, distance - _floorApproach);
-                pitch = Mathf.Max(pitch, -Mathf.Asin(Mathf.Clamp01(heightAboveFloor / distance)) * Mathf.Rad2Deg);
-            }
+            float heightAboveFloor = Mathf.Max(0f, _focus.y - Target.position.y - _floorClearance);
+            float descent = Mathf.Sin(-pitch * Mathf.Deg2Rad);
+            float targetApproach = descent > 0f ? Mathf.Max(0f, distance - heightAboveFloor / descent) : 0f;
+            _floorApproach = Mathf.SmoothDamp(_floorApproach, targetApproach, ref _floorApproachVelocity, _seatedLookSmoothTime);
+            distance = Mathf.Max(0.1f, distance - _floorApproach);
+            pitch = Mathf.Max(pitch, -Mathf.Asin(Mathf.Clamp01(heightAboveFloor / distance)) * Mathf.Rad2Deg);
 
             // 천장 아래에 머물 만큼만 내려다본다. 거리를 줄이면 가장 멀리 본 줌이 천장 높이에 묶이므로 각도를 줄인다.
-            // 앉은 정도만큼 걸어, 천장 위에서 내려다보는 평소 시점과 이어지게 한다.
-            if (blend > 0f && Physics.Raycast(_focus, Vector3.up, out RaycastHit ceiling, distance, _seatedWallLayers,
+            if (Physics.Raycast(_focus, Vector3.up, out RaycastHit ceiling, distance, _seatedWallLayers,
                     QueryTriggerInteraction.Ignore))
-            {
-                float ceilingPitch = Mathf.Asin(Mathf.Clamp01((ceiling.distance - WallClearance) / distance)) * Mathf.Rad2Deg;
-                pitch = Mathf.Lerp(pitch, Mathf.Min(pitch, ceilingPitch), blend);
-            }
+                pitch = Mathf.Min(pitch, Mathf.Asin(Mathf.Clamp01((ceiling.distance - WallClearance) / distance)) * Mathf.Rad2Deg);
 
-            // 벽을 넘지 않게 벽 앞까지 다가간다. 가구는 살피지 않으므로 소파 등에 가려지는 것은 그대로 둔다.
-            // 벽 밖이 비치지 않게 다가갈 때는 바로, 물러날 때는 천천히 따라간다.
-            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
+            // 벽을 넘지 않게 벽 앞까지 다가간다. 벽 밖이 비치지 않게 다가갈 때는 바로, 물러날 때는 천천히 따라간다.
             float targetWallApproach = 0f;
-            if (blend > 0f && Physics.SphereCast(_focus, WallClearance * 0.75f, rotation * Vector3.back, out RaycastHit wall,
-                    distance, _seatedWallLayers, QueryTriggerInteraction.Ignore))
-                targetWallApproach = (distance - wall.distance) * blend;
+            if (Physics.SphereCast(_focus, WallClearance * 0.75f, Quaternion.Euler(pitch, yaw, 0f) * Vector3.back,
+                    out RaycastHit wall, distance, _seatedWallLayers, QueryTriggerInteraction.Ignore))
+                targetWallApproach = distance - wall.distance;
             if (targetWallApproach >= _wallApproach)
             {
                 _wallApproach = targetWallApproach;
@@ -194,9 +207,6 @@ namespace OverCleaning.InGame
                 _wallApproach = Mathf.SmoothDamp(_wallApproach, targetWallApproach, ref _wallApproachVelocity, _seatedLookSmoothTime);
             }
             distance = Mathf.Max(0.1f, distance - _wallApproach);
-
-            transform.rotation = rotation;
-            transform.position = _focus - transform.forward * distance;
         }
 
         /// <summary>앉아서 가장 멀리 볼 때의 거리. 캐릭터 전체가 화면 세로에서 정한 비율을 차지한다.</summary>
