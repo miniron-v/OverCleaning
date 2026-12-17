@@ -42,7 +42,7 @@ namespace OverCleaning.InGame
         [Min(0f)] [SerializeField] private float _faceCenterHeight = 1.1f;
 
         [Tooltip("휠 한 칸에 바뀌는 줌. 가장 멀리가 0, 가장 가까이가 1.")]
-        [Min(0.01f)] [SerializeField] private float _seatedZoomStep = 0.1f;
+        [Min(0.01f)] [SerializeField] private float _seatedZoomStep = 0.05f;
 
         [Tooltip("앉아서 다 잠들었을 때 다가가는 거리(m). 졸수록 이만큼까지 다가가고, 깨면 휠로 정한 거리로 돌아간다. 가장 가까운 줌보다 다가가지는 않는다.")]
         [Min(0f)] [SerializeField] private float _dozeApproachDistance = 2f;
