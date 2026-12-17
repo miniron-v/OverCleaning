@@ -10,7 +10,7 @@ namespace OverCleaning.InGame
     /// 넓은 곳에서는 시야각을 키워 더 멀리 보여주고, 차에 타면 더 키운다.
     /// 소파에 앉으면 천천히 낮게 내려와 소파가 어느 쪽을 향하든 캐릭터를 정면에서 본다. 앉은 동안은 커서를 숨기고, 마우스를 움직이면
     /// 지면과 수평인 방향을 기준으로 마우스가 있는 쪽으로 캐릭터 둘레를 조금 돌고, 마우스 휠로 가까이 당기거나 멀리 뺀다. 앉아서 졸면 졸음만큼 다가간다.
-    /// 올려다보다 바닥에 닿으면 바닥 위에 머물 만큼만 천천히 다가가고, 다시 내려다보면 원래 줌으로 돌아간다.
+    /// 올려다보다 카메라가 바닥에 닿으면 각도가 멈추고, 줌으로 다가갈수록 더 밑에서 올려다볼 수 있다.
     /// 앉은 동안 카메라는 벽을 넘지 않게 벽 앞까지 다가가고, 천장 아래에 머물 만큼만 내려다본다. 가구에 가려지는 것은 그대로 둔다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
@@ -47,7 +47,7 @@ namespace OverCleaning.InGame
         [Tooltip("앉아서 다 잠들었을 때 다가가는 거리(m). 졸수록 이만큼까지 다가가고, 깨면 휠로 정한 거리로 돌아간다. 가장 가까운 줌보다 다가가지는 않는다.")]
         [Min(0f)] [SerializeField] private float _dozeApproachDistance = 2f;
 
-        [Tooltip("앉아서 올려다볼 때 카메라가 바닥(캐릭터 발 높이)에서 떨어져 있는 최소 높이(m). 닿으면 이 높이에 머물 만큼만 다가간다.")]
+        [Tooltip("앉아서 올려다볼 때 카메라가 바닥(캐릭터 발 높이)에서 떨어져 있는 최소 높이(m). 닿으면 더 올려다보지 못한다.")]
         [Min(0f)] [SerializeField] private float _floorClearance = 0.2f;
 
         [Tooltip("앉아서 카메라가 넘지 않을 벽과 천장의 레이어. 가구는 넣지 않아, 소파 등에 가려지는 것은 그대로 둔다.")]
@@ -83,9 +83,6 @@ namespace OverCleaning.InGame
         private float _zoom;
         private float _targetZoom;
         private float _zoomVelocity;
-        /// <summary>바닥에 막혀 줌으로 정한 거리보다 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
-        private float _floorApproach;
-        private float _floorApproachVelocity;
         /// <summary>벽에 막혀 벽 앞까지 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
         private float _wallApproach;
         private float _wallApproachVelocity;
@@ -163,8 +160,7 @@ namespace OverCleaning.InGame
             }
             else
             {
-                // 서 있으면 다가간 거리를 비워, 다음에 앉을 때 지난번 거리에서 물러나며 시작하지 않게 한다.
-                _floorApproach = _floorApproachVelocity = 0f;
+                // 서 있으면 벽에 막혀 다가간 거리를 비워, 다음에 앉을 때 지난번 거리에서 물러나며 시작하지 않게 한다.
                 _wallApproach = _wallApproachVelocity = 0f;
             }
 
@@ -178,13 +174,8 @@ namespace OverCleaning.InGame
         /// <summary>앉은 시점의 각도와 거리를 바닥 위, 천장 아래, 벽 안에 맞춘다. 가구는 살피지 않으므로 소파 등에 가려지는 것은 그대로 둔다.</summary>
         private void FitSeatedView(ref float pitch, float yaw, ref float distance)
         {
-            // 올려다보다 카메라가 바닥에 닿으면 바닥 위에 머물 만큼만 둘러보는 속도로 천천히 다가가고,
-            // 다 다가가기 전에는 지금 거리에서 바닥에 닿지 않는 각도까지만 내려간다. 다시 내려다보면 천천히 멀어진다.
+            // 올려다보다 카메라가 바닥에 닿으면 더 내려가지 않고 각도가 멈춘다. 줌으로 다가가면 더 밑에서 올려다볼 수 있다.
             float heightAboveFloor = Mathf.Max(0f, _focus.y - Target.position.y - _floorClearance);
-            float descent = Mathf.Sin(-pitch * Mathf.Deg2Rad);
-            float targetApproach = descent > 0f ? Mathf.Max(0f, distance - heightAboveFloor / descent) : 0f;
-            _floorApproach = Mathf.SmoothDamp(_floorApproach, targetApproach, ref _floorApproachVelocity, _seatedLookSmoothTime);
-            distance = Mathf.Max(0.1f, distance - _floorApproach);
             pitch = Mathf.Max(pitch, -Mathf.Asin(Mathf.Clamp01(heightAboveFloor / distance)) * Mathf.Rad2Deg);
 
             // 천장 아래에 머물 만큼만 내려다본다. 거리를 줄이면 가장 멀리 본 줌이 천장 높이에 묶이므로 각도를 줄인다.
