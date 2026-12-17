@@ -11,7 +11,7 @@ namespace OverCleaning.InGame
     /// 소파에 앉으면 천천히 낮게 내려와 소파가 어느 쪽을 향하든 캐릭터를 정면에서 본다. 앉은 동안은 커서를 숨기고, 마우스를 움직이면
     /// 지면과 수평인 방향을 기준으로 마우스가 있는 쪽으로 캐릭터 둘레를 조금 돌고, 마우스 휠로 가까이 당기거나 멀리 뺀다. 앉아서 졸면 졸음만큼 다가간다.
     /// 올려다보다 바닥에 닿으면 바닥 위에 머물 만큼만 천천히 다가가고, 다시 내려다보면 원래 줌으로 돌아간다.
-    /// 앉은 캐릭터를 가구 등이 거의 다 가리면 가린 것 앞까지 천천히 다가간다.
+    /// 앉은 동안 카메라는 벽을 넘지 않게 벽 앞까지 다가가고, 천장 아래에 머물 만큼만 내려다본다. 가구에 가려지는 것은 그대로 둔다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -31,8 +31,8 @@ namespace OverCleaning.InGame
         [Tooltip("앉아서 마우스를 움직이거나 휠을 굴렸을 때 카메라가 따라오는 시간(초).")]
         [Min(0.1f)] [SerializeField] private float _seatedLookSmoothTime = 0.6f;
 
-        [Tooltip("앉아서 휠로 바꾸는 줌의 끝. 화면 세로에서 x는 가장 멀리서 캐릭터 전체가, y는 가장 가까이서 얼굴이 차지하는 비율. 앉으면 가장 멀리서 시작한다. 가장 멀리서 둘러봐도 로비 벽 안에 머물 만큼 가까워야 한다.")]
-        [SerializeField] private Vector2 _seatedScreenRatio = new Vector2(0.5f, 0.8f);
+        [Tooltip("앉아서 휠로 바꾸는 줌의 끝. 화면 세로에서 x는 가장 멀리서 캐릭터 전체가, y는 가장 가까이서 얼굴이 차지하는 비율. 앉으면 가장 멀리서 시작한다. 벽에 막히면 벽 앞까지 다가간다.")]
+        [SerializeField] private Vector2 _seatedScreenRatio = new Vector2(0.3f, 0.8f);
 
         [Tooltip("줌을 맞출 캐릭터 키와 얼굴 크기(m).")]
         [Min(0.01f)] [SerializeField] private float _characterHeight = 1.7f;
@@ -50,8 +50,8 @@ namespace OverCleaning.InGame
         [Tooltip("앉아서 올려다볼 때 카메라가 바닥(캐릭터 발 높이)에서 떨어져 있는 최소 높이(m). 닿으면 이 높이에 머물 만큼만 다가간다.")]
         [Min(0f)] [SerializeField] private float _floorClearance = 0.2f;
 
-        [Tooltip("앉아서 캐릭터가 이 비율 이상 가려지면 벽처럼 여겨 가린 것 앞까지 다가간다. 조금 가린 정도로는 다가가지 않는다.")]
-        [Range(0f, 1f)] [SerializeField] private float _occludedRatio = 0.8f;
+        [Tooltip("앉아서 카메라가 넘지 않을 벽과 천장의 레이어. 가구는 넣지 않아, 소파 등에 가려지는 것은 그대로 둔다.")]
+        [SerializeField] private LayerMask _seatedWallLayers;
 
         [Tooltip("넓게 볼 때의 시야각. 평소 시야각은 카메라에 설정된 값이다.")]
         [Range(1f, 179f)] [SerializeField] private float _wideFieldOfView = 45f;
@@ -86,14 +86,12 @@ namespace OverCleaning.InGame
         /// <summary>바닥에 막혀 줌으로 정한 거리보다 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
         private float _floorApproach;
         private float _floorApproachVelocity;
-        /// <summary>캐릭터를 거의 다 가린 것 앞으로 나오려고 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
-        private float _obstacleApproach;
-        private float _obstacleApproachVelocity;
+        /// <summary>벽에 막혀 벽 앞까지 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
+        private float _wallApproach;
+        private float _wallApproachVelocity;
 
-        /// <summary>가려졌는지 볼 때 캐릭터 키를 나눠 살피는 점 수.</summary>
-        private const int OcclusionSamples = 5;
-        /// <summary>가린 것 앞으로 나올 때 그 면에서 더 띄우는 거리(m).</summary>
-        private const float ObstacleClearance = 0.2f;
+        /// <summary>카메라를 벽과 천장에서 띄우는 거리(m). 가까운 클립면이 벽을 뚫지 않을 만큼이다.</summary>
+        private const float WallClearance = 0.4f;
 
         // 부딪침·미끄러짐 때 주는 화면 흔들림. 자리는 매 프레임 새로 구하므로 더한 변위를 걷어낼 필요가 없다.
         private float _shakeAmplitude;
@@ -170,37 +168,35 @@ namespace OverCleaning.InGame
                 pitch = Mathf.Max(pitch, -Mathf.Asin(Mathf.Clamp01(heightAboveFloor / distance)) * Mathf.Rad2Deg);
             }
 
-            // 다가가기 전 자리에서 가려졌는지 보므로, 다가간 뒤 안 가려졌다고 다시 물러나지 않는다.
+            // 천장 아래에 머물 만큼만 내려다본다. 거리를 줄이면 가장 멀리 본 줌이 천장 높이에 묶이므로 각도를 줄인다.
+            // 앉은 정도만큼 걸어, 천장 위에서 내려다보는 평소 시점과 이어지게 한다.
+            if (blend > 0f && Physics.Raycast(_focus, Vector3.up, out RaycastHit ceiling, distance, _seatedWallLayers,
+                    QueryTriggerInteraction.Ignore))
+            {
+                float ceilingPitch = Mathf.Asin(Mathf.Clamp01((ceiling.distance - WallClearance) / distance)) * Mathf.Rad2Deg;
+                pitch = Mathf.Lerp(pitch, Mathf.Min(pitch, ceilingPitch), blend);
+            }
+
+            // 벽을 넘지 않게 벽 앞까지 다가간다. 가구는 살피지 않으므로 소파 등에 가려지는 것은 그대로 둔다.
+            // 벽 밖이 비치지 않게 다가갈 때는 바로, 물러날 때는 천천히 따라간다.
             Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-            float targetObstacleApproach = IsSeated && Target != null ? ObstacleApproach(rotation, distance) : 0f;
-            _obstacleApproach = Mathf.SmoothDamp(_obstacleApproach, targetObstacleApproach, ref _obstacleApproachVelocity, _seatedLookSmoothTime);
-            distance = Mathf.Max(0.1f, distance - _obstacleApproach);
+            float targetWallApproach = 0f;
+            if (blend > 0f && Physics.SphereCast(_focus, WallClearance * 0.75f, rotation * Vector3.back, out RaycastHit wall,
+                    distance, _seatedWallLayers, QueryTriggerInteraction.Ignore))
+                targetWallApproach = (distance - wall.distance) * blend;
+            if (targetWallApproach >= _wallApproach)
+            {
+                _wallApproach = targetWallApproach;
+                _wallApproachVelocity = 0f;
+            }
+            else
+            {
+                _wallApproach = Mathf.SmoothDamp(_wallApproach, targetWallApproach, ref _wallApproachVelocity, _seatedLookSmoothTime);
+            }
+            distance = Mathf.Max(0.1f, distance - _wallApproach);
 
             transform.rotation = rotation;
             transform.position = _focus - transform.forward * distance;
-        }
-
-        /// <summary>
-        /// 이 각도와 거리에서 앉은 캐릭터가 거의 다 가려지면, 가린 것 중 캐릭터 쪽 면 앞까지 다가갈 거리. 아니면 0.
-        /// 캐릭터 키를 몇 점으로 나눠 각 점에서 카메라 쪽으로 선을 긋고, 막힌 점의 비율로 가려진 정도를 잰다.
-        /// </summary>
-        private float ObstacleApproach(Quaternion rotation, float distance)
-        {
-            Vector3 forward = rotation * Vector3.forward;
-            Vector3 cameraPosition = _focus - forward * distance;
-            int blockedCount = 0;
-            float approach = 0f;
-            for (int i = 0; i < OcclusionSamples; i++)
-            {
-                float height = _seatHeight + _characterHeight * (i + 0.5f) / OcclusionSamples;
-                Vector3 point = Target.position + Vector3.up * height;
-                if (!Physics.Linecast(point, cameraPosition, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                    continue;
-                blockedCount++;
-                approach = Mathf.Max(approach, Vector3.Dot(hit.point - cameraPosition, forward) + ObstacleClearance);
-            }
-
-            return blockedCount >= OcclusionSamples * _occludedRatio ? approach : 0f;
         }
 
         /// <summary>앉아서 가장 멀리 볼 때의 거리. 캐릭터 전체가 화면 세로에서 정한 비율을 차지한다.</summary>

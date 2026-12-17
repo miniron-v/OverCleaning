@@ -6333,12 +6333,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.CameraFollow
   _offset: {x: 0, y: 18, z: -13}
   _smoothTime: 0.15
+  _seatTurnSpeed: 60
   _seatedStartPitch: 15
-  _seatTransitionTime: 1
   _seatedOrbitAngle: {x: 30, y: 15}
   _seatedLookSmoothTime: 0.6
-  _seatedDistanceRange: {x: 0.6, y: 1.4}
-  _seatedDistanceStep: 0.1
+  _seatedScreenRatio: {x: 0.3, y: 0.8}
+  _characterHeight: 1.7
+  _faceHeight: 1
+  _faceCenterHeight: 1.1
+  _seatedZoomStep: 0.05
+  _dozeApproachDistance: 2
+  _floorClearance: 0.2
+  _seatedWallLayers:
+    serializedVersion: 2
+    m_Bits: 64
   _wideFieldOfView: 45
   _ridingFieldOfView: 60
   _zoomSpeed: 60
