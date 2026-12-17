@@ -83,6 +83,8 @@ namespace OverCleaning.InGame
         private float _zoom;
         private float _targetZoom;
         private float _zoomVelocity;
+        /// <summary>평소 방향에서 앉은 방향까지 도는 각도(도). 도는 동안 지난 값을 이어 가 도는 쪽이 뒤집히지 않게 한다. 서 있으면 NaN.</summary>
+        private float _seatTurn;
         /// <summary>벽에 막혀 벽 앞까지 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
         private float _wallApproach;
         private float _wallApproachVelocity;
@@ -165,10 +167,34 @@ namespace OverCleaning.InGame
             }
 
             float pitch = Mathf.LerpAngle(normalAngles.x, seatedPitch, blend);
-            float yaw = Mathf.LerpAngle(normalAngles.y, seatedYaw, blend);
+            // 앉은 방향이 평소 방향의 거의 정반대면 마우스로 조금만 돌려도 더 가까운 쪽이 바뀐다.
+            // 가까운 쪽을 매번 새로 고르면 도는 도중 반대쪽으로 순간이동하므로, 앉기 시작할 때 도는 쪽을 정해 다 일어날 때까지 이어 간다.
+            float seatTurn = Mathf.DeltaAngle(normalAngles.y, seatedYaw);
+            if (blend <= 0f)
+            {
+                _seatTurn = float.NaN;
+            }
+            else
+            {
+                if (float.IsNaN(_seatTurn))
+                    _seatTurn = StartSeatTurn(normalAngles.y);
+                seatTurn += 360f * Mathf.Round((_seatTurn - seatTurn) / 360f);
+                _seatTurn = seatTurn;
+            }
+            float yaw = normalAngles.y + seatTurn * blend;
             float distance = Mathf.Lerp(_offset.magnitude, seatedDistance, blend);
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             transform.position = _focus - transform.forward * distance;
+        }
+
+        /// <summary>
+        /// 앉기 시작할 때 평소 방향에서 앉은 방향까지 도는 각도. 마우스로 돌린 각도는 빼고 자리 방향만 본다.
+        /// 정반대인 자리는 늘 오른쪽으로 돈다. 로비에서 그런 자리(아래쪽 소파)는 왼쪽이 벽이라, 벽 밖을 지나지 않는다.
+        /// </summary>
+        private float StartSeatTurn(float normalYaw)
+        {
+            float turn = Mathf.DeltaAngle(normalYaw, _seatFacingYaw);
+            return Mathf.Abs(turn) > 179f ? -Mathf.Abs(turn) : turn;
         }
 
         /// <summary>앉은 시점의 각도와 거리를 바닥 위, 천장 아래, 벽 안에 맞춘다. 가구는 살피지 않으므로 소파 등에 가려지는 것은 그대로 둔다.</summary>
