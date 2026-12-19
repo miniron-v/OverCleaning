@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -12,29 +13,31 @@ namespace OverCleaning.Lobby
     [ExecuteAlways]
     public sealed class InteriorSurface : MonoBehaviour
     {
-        private Renderer[] _renderers;
+        private readonly List<Renderer> _renderers = new List<Renderer>();
 
-        private void OnEnable()
-        {
-            _renderers = GetComponentsInChildren<Renderer>(true);
-            RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
-        }
+        private void OnEnable() => RenderPipelineManager.beginCameraRendering += OnBeginCameraRendering;
 
         private void OnDisable()
         {
             RenderPipelineManager.beginCameraRendering -= OnBeginCameraRendering;
-            foreach (Renderer surfaceRenderer in _renderers)
-            {
-                if (surfaceRenderer != null)
-                    surfaceRenderer.forceRenderingOff = false;
-            }
+            SetRenderingOff(false);
         }
 
         private void OnBeginCameraRendering(ScriptableRenderContext context, Camera camera)
         {
             bool isInside = Vector3.Dot(camera.transform.position - transform.position, transform.forward) > 0f;
+            SetRenderingOff(!isInside);
+        }
+
+        /// <summary>
+        /// 그릴 때마다 렌더러를 새로 모은다. 붙은 글자가 다른 폰트 아틀라스에 있으면
+        /// TMP가 실행 중에 SubMesh 렌더러를 만들어, 처음에 모은 목록으로는 숨겨지지 않는다.
+        /// </summary>
+        private void SetRenderingOff(bool isOff)
+        {
+            GetComponentsInChildren(true, _renderers);
             foreach (Renderer surfaceRenderer in _renderers)
-                surfaceRenderer.forceRenderingOff = !isInside;
+                surfaceRenderer.forceRenderingOff = isOff;
         }
     }
 }
