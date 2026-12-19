@@ -176,8 +176,9 @@ namespace OverCleaning.InGame
             }
             else
             {
+                // 어느 쪽으로 돌든 벽 밖을 지나면 그 벽은 안에서만 보이는 면(InteriorSurface)이라 가리지 않는다.
                 if (float.IsNaN(_seatTurn))
-                    _seatTurn = StartSeatTurn(normalAngles.y);
+                    _seatTurn = seatTurn;
                 seatTurn += 360f * Mathf.Round((_seatTurn - seatTurn) / 360f);
                 _seatTurn = seatTurn;
             }
@@ -186,16 +187,6 @@ namespace OverCleaning.InGame
             float distance = _offset.magnitude * Mathf.Pow(seatedDistance / _offset.magnitude, blend);
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             transform.position = _focus - transform.forward * distance;
-        }
-
-        /// <summary>
-        /// 앉기 시작할 때 평소 방향에서 앉은 방향까지 도는 각도. 마우스로 돌린 각도는 빼고 자리 방향만 본다.
-        /// 정반대인 자리는 늘 오른쪽으로 돈다. 로비에서 그런 자리(아래쪽 소파)는 왼쪽이 벽이라, 벽 밖을 지나지 않는다.
-        /// </summary>
-        private float StartSeatTurn(float normalYaw)
-        {
-            float turn = Mathf.DeltaAngle(normalYaw, _seatFacingYaw);
-            return Mathf.Abs(turn) > 179f ? -Mathf.Abs(turn) : turn;
         }
 
         /// <summary>앉은 시점의 각도와 거리를 바닥 위, 천장 아래, 벽 안에 맞춘다. 가구는 살피지 않으므로 소파 등에 가려지는 것은 그대로 둔다.</summary>
