@@ -66,9 +66,12 @@ namespace OverCleaning.InGame
         /// </summary>
         private string[] _origins;
 
-        /// <summary>먼지마다 놓인 바닥과 그 바닥이 마지막으로 있던 자리. 바닥이 옮겨지면(엘리베이터 칸) 옮겨진 만큼 따라간다.</summary>
-        private Transform[] _restingFloors;
-        private Vector3[] _restingFloorPositions;
+        /// <summary>먼지마다 놓인 바닥(_activeFloors의 번호). 바닥이 옮겨지면(엘리베이터 칸) 옮겨진 만큼 따라간다.</summary>
+        private int[] _restingFloorIndices;
+
+        /// <summary>바닥마다 마지막으로 있던 자리와 이번 프레임에 옮겨진 만큼. 먼지마다가 아니라 바닥마다 한 번만 읽는다.</summary>
+        private Vector3[] _floorPositions;
+        private Vector3[] _floorMoves;
 
         /// <summary>
         /// 쏟은 먼지에 붙일 다음 번호. 쏟기는 모든 기기에서 같은 시드로 같은 수만큼 도므로
@@ -381,8 +384,11 @@ namespace OverCleaning.InGame
             System.Array.Fill(_expireTimes, float.PositiveInfinity);
             _origins = new string[capacity];
             System.Array.Fill(_origins, FloorDustOrigin);
-            _restingFloors = new Transform[capacity];
-            _restingFloorPositions = new Vector3[capacity];
+            _restingFloorIndices = new int[capacity];
+            _floorPositions = new Vector3[_activeFloors.Count];
+            for (int floorIndex = 0; floorIndex < _activeFloors.Count; floorIndex++)
+                _floorPositions[floorIndex] = _activeFloors[floorIndex].transform.position;
+            _floorMoves = new Vector3[_activeFloors.Count];
             _renderBuffer = new ParticleSystem.Particle[capacity];
             _suctionStates = new SuctionState[capacity];
             RemainingDustCount = 0;
@@ -393,7 +399,7 @@ namespace OverCleaning.InGame
                 if (TryFindPosition(floorIndex, size, out Vector3 position))
                 {
                     _particles[RemainingDustCount] = CreateParticle(position, size);
-                    SetRestingFloor(RemainingDustCount, _activeFloors[floorIndex]);
+                    _restingFloorIndices[RemainingDustCount] = floorIndex;
                     _textureIndices[RemainingDustCount] = Random.Range(0, _floorTextureCount);
                     // 만든 순서를 그대로 이름으로 쓴다. 같은 시드로 만들었으므로 모두에게서 같은
                     // 먼지가 같은 번호를 받는다. 지울 때 자리가 바뀌어도 번호는 따라다닌다.
@@ -500,12 +506,6 @@ namespace OverCleaning.InGame
             return false;
         }
 
-        private void SetRestingFloor(int index, Collider floor)
-        {
-            _restingFloors[index] = floor.transform;
-            _restingFloorPositions[index] = floor.transform.position;
-        }
-
         private ParticleSystem.Particle CreateParticle(Vector3 position, float size)
         {
             return new ParticleSystem.Particle
@@ -608,25 +608,34 @@ namespace OverCleaning.InGame
                 UpdateRenderedParticles();
         }
 
-        /// <summary>놓인 바닥이 옮겨졌으면 옮겨진 만큼 따라간다. 엘리베이터 칸은 Update에서 옮겨지므로 그 뒤에 한다.</summary>
+        /// <summary>
+        /// 놓인 바닥이 옮겨졌으면 옮겨진 만큼 따라간다. 엘리베이터 칸은 Update에서 옮겨지므로 그 뒤에 한다.
+        /// 빨려 들어가는 먼지도 따라가고, 흡입이 취소되면 돌아갈 자리도 함께 옮긴다.
+        /// </summary>
         private void LateUpdate()
         {
             if (!HasDustArrays)
                 return;
 
-            bool changed = false;
+            bool isAnyFloorMoved = false;
+            for (int floorIndex = 0; floorIndex < _floorPositions.Length; floorIndex++)
+            {
+                Vector3 floorPosition = _activeFloors[floorIndex].transform.position;
+                _floorMoves[floorIndex] = floorPosition - _floorPositions[floorIndex];
+                _floorPositions[floorIndex] = floorPosition;
+                isAnyFloorMoved |= _floorMoves[floorIndex] != Vector3.zero;
+            }
+            if (!isAnyFloorMoved)
+                return;
+
             for (int index = 0; index < RemainingDustCount; index++)
             {
-                Vector3 floorPosition = _restingFloors[index].position;
-                if (_suctionStates[index].IsActive || floorPosition == _restingFloorPositions[index])
-                    continue;
-                _particles[index].position += floorPosition - _restingFloorPositions[index];
-                _restingFloorPositions[index] = floorPosition;
-                changed = true;
+                Vector3 floorMove = _floorMoves[_restingFloorIndices[index]];
+                _particles[index].position += floorMove;
+                _suctionStates[index].StartPosition += floorMove;
             }
 
-            if (changed)
-                UpdateRenderedParticles();
+            UpdateRenderedParticles();
         }
 
         private void CancelSuction(int index)
@@ -702,8 +711,7 @@ namespace OverCleaning.InGame
             _dustIds[index] = _dustIds[RemainingDustCount];
             _expireTimes[index] = _expireTimes[RemainingDustCount];
             _origins[index] = _origins[RemainingDustCount];
-            _restingFloors[index] = _restingFloors[RemainingDustCount];
-            _restingFloorPositions[index] = _restingFloorPositions[RemainingDustCount];
+            _restingFloorIndices[index] = _restingFloorIndices[RemainingDustCount];
             _suctionStates[index] = _suctionStates[RemainingDustCount];
             _suctionStates[RemainingDustCount] = default;
         }
@@ -791,11 +799,11 @@ namespace OverCleaning.InGame
             for (int index = 0; index < count && RemainingDustCount < _particles.Length; index++)
             {
                 float size = Random.Range(_dustSizeRange.x, _dustSizeRange.y);
-                if (!TryFindSpillPosition(center, radius, size, out Vector3 position, out Collider floor))
+                if (!TryFindSpillPosition(center, radius, size, out Vector3 position, out int floorIndex))
                     continue;
 
                 _particles[RemainingDustCount] = CreateParticle(position, size);
-                SetRestingFloor(RemainingDustCount, floor);
+                _restingFloorIndices[RemainingDustCount] = floorIndex;
                 if (fixedTextureIndex >= 0)
                 {
                     // 지정한 모양은 제 색을 그대로 보여 준다. 바닥 먼지 색으로 물들이지 않는다.
@@ -828,13 +836,13 @@ namespace OverCleaning.InGame
         }
 
         private bool TryFindSpillPosition(Vector3 center, float radius, float size, out Vector3 position,
-            out Collider restingFloor)
+            out int restingFloorIndex)
         {
             // 회전한 사각 파티클의 모서리까지 포함하는 보수적인 검사 범위입니다.
             float halfExtent = size * Mathf.Sqrt(2f) * 0.5f;
             float inset = halfExtent + _edgeMargin;
             position = default;
-            restingFloor = null;
+            restingFloorIndex = -1;
             int spillFloor = HotelFloorCulling.GetFloorAt(center.y);
 
             for (int attempt = 0; attempt < PlacementAttemptsPerParticle; attempt++)
@@ -842,8 +850,9 @@ namespace OverCleaning.InGame
                 Vector2 offset = Random.insideUnitCircle * radius;
                 Vector3 candidate = center + new Vector3(offset.x, 0f, offset.y);
                 // 위아래로 겹친 바닥 중 쏟은 층의 표면만 고른다.
-                foreach (Collider floor in _activeFloors)
+                for (int floorIndex = 0; floorIndex < _activeFloors.Count; floorIndex++)
                 {
+                    Collider floor = _activeFloors[floorIndex];
                     if (!TryGetFloorPoint(floor, candidate, out Vector3 surface) ||
                         HotelFloorCulling.GetFloorAt(surface.y) != spillFloor)
                         continue;
@@ -858,7 +867,7 @@ namespace OverCleaning.InGame
                         continue;
 
                     position = point;
-                    restingFloor = floor;
+                    restingFloorIndex = floorIndex;
                     return true;
                 }
             }
