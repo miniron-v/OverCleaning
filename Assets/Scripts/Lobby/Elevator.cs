@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using OverCleaning.Network;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -77,6 +79,8 @@ namespace OverCleaning.Lobby
         private readonly NetworkVariable<int> _carCalls = new NetworkVariable<int>();
         /// <summary>바깥 버튼으로 부른 층. 층마다 한 비트다. 바깥 버튼 불빛에 쓰므로 모두에게 알린다.</summary>
         private readonly NetworkVariable<int> _hallCalls = new NetworkVariable<int>();
+
+        private readonly List<NetworkObject> _remotePlayers = new List<NetworkObject>();
 
         // 서버만 쓴다.
         private int _lastDirection = 1;
@@ -178,9 +182,10 @@ namespace OverCleaning.Lobby
             if (!IsSpawned)
                 return;
             float height = _car.position.y;
-            foreach (NetworkObject spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
+            RemotePlayers.Collect(NetworkManager, _remotePlayers);
+            foreach (NetworkObject spawned in _remotePlayers)
             {
-                if (!spawned.IsPlayerObject || spawned.IsOwner || !IsAboveCar(spawned.transform.position))
+                if (!IsAboveCar(spawned.transform.position))
                     continue;
                 Vector3 position = spawned.transform.position;
                 position.y = height;

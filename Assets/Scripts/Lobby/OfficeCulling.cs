@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using OverCleaning.InGame;
+using OverCleaning.Network;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -23,6 +24,7 @@ namespace OverCleaning.Lobby
 
         [SerializeField] private CameraFollow _cameraFollow;
 
+        private readonly List<NetworkObject> _remotePlayers = new List<NetworkObject>();
         private readonly List<Renderer> _playerRenderers = new List<Renderer>();
         private Renderer[] _interiorRenderers;
         private bool _isInside = true;
@@ -41,7 +43,7 @@ namespace OverCleaning.Lobby
                 return;
 
             SetInside(Contains(player.transform.position));
-            HideOtherPlayersInside(manager, player);
+            HideOtherPlayersInside(manager);
         }
 
         private bool Contains(Vector3 position)
@@ -63,12 +65,11 @@ namespace OverCleaning.Lobby
         }
 
         /// <summary>밖에서 보면 사무실이 비어 보이므로 안에 있는 사람도 보이지 않아야 한다.</summary>
-        private void HideOtherPlayersInside(NetworkManager manager, NetworkObject localPlayer)
+        private void HideOtherPlayersInside(NetworkManager manager)
         {
-            foreach (NetworkObject spawned in manager.SpawnManager.SpawnedObjectsList)
+            RemotePlayers.Collect(manager, _remotePlayers);
+            foreach (NetworkObject spawned in _remotePlayers)
             {
-                if (!spawned.IsPlayerObject || spawned == localPlayer)
-                    continue;
                 bool isVisible = _isInside || !Contains(spawned.transform.position);
                 spawned.GetComponentsInChildren(true, _playerRenderers);
                 foreach (Renderer playerRenderer in _playerRenderers)
