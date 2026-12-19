@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using OverCleaning.Network;
 using Unity.Netcode;
 using UnityEngine;
 
@@ -22,6 +23,7 @@ namespace OverCleaning.Lobby
 
         private static HotelFloorCulling _instance;
 
+        private readonly List<NetworkObject> _remotePlayers = new List<NetworkObject>();
         private readonly List<Renderer> _playerRenderers = new List<Renderer>();
         private readonly List<Renderer> _floorRenderers = new List<Renderer>();
         private Renderer[] _carRenderers;
@@ -62,7 +64,7 @@ namespace OverCleaning.Lobby
             ShowFloor(floor);
             SetCarVisible(_elevator.IsInsideCar(player.transform.position) ||
                           _elevator.GetFloorAt(_car.position.y) == floor);
-            HidePlayersOnOtherFloors(manager, player, floor);
+            HidePlayersOnOtherFloors(manager, floor);
         }
 
         private void ShowFloor(int floor)
@@ -90,12 +92,11 @@ namespace OverCleaning.Lobby
                 carRenderer.enabled = isVisible;
         }
 
-        private void HidePlayersOnOtherFloors(NetworkManager manager, NetworkObject localPlayer, int floor)
+        private void HidePlayersOnOtherFloors(NetworkManager manager, int floor)
         {
-            foreach (NetworkObject spawned in manager.SpawnManager.SpawnedObjectsList)
+            RemotePlayers.Collect(manager, _remotePlayers);
+            foreach (NetworkObject spawned in _remotePlayers)
             {
-                if (!spawned.IsPlayerObject || spawned == localPlayer)
-                    continue;
                 bool isVisible = _elevator.GetFloorAt(spawned.transform.position.y) == floor;
                 spawned.GetComponentsInChildren(true, _playerRenderers);
                 foreach (Renderer playerRenderer in _playerRenderers)

@@ -45,7 +45,6 @@ namespace OverCleaning.Lobby
 
         /// <summary>모델 사이 거리. 카메라마다 옆 모델이 보이지 않을 만큼 띄운다.</summary>
         private const float ModelSpacing = 10f;
-        private const float FadeDuration = 0.15f;
         private const float Sharpness = 12f;
         /// <summary>가운데에서 옆 캐릭터까지의 화면 거리.</summary>
         private const float NeighborOffset = 560f;
@@ -180,7 +179,6 @@ namespace OverCleaning.Lobby
         {
             // 그림 크기를 화면 픽셀에 맞추려면 자리 크기가 정해져 있어야 하므로 먼저 켠다.
             _modalRoot.gameObject.SetActive(true);
-            _modalRoot.alpha = 0f;
             Canvas.ForceUpdateCanvases();
             float scaleFactor = GetComponentInParent<Canvas>().scaleFactor;
 
@@ -290,7 +288,6 @@ namespace OverCleaning.Lobby
             float blend = snap ? 1f : 1f - Mathf.Exp(-Sharpness * deltaTime);
             // 프레임이 크게 밀려도 스프링이 튀지 않게 한 번에 진행할 시간을 줄인다.
             float step = Mathf.Min(deltaTime, 1f / 30f);
-            _modalRoot.alpha = Mathf.MoveTowards(_modalRoot.alpha, 1f, deltaTime / FadeDuration);
             int selected = PlayerCharacter.LocalIndex;
             _previousButton.gameObject.SetActive(selected > 0);
             _nextButton.gameObject.SetActive(selected < _actors.Length - 1);

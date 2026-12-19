@@ -10,8 +10,8 @@ namespace OverCleaning.InGame
     /// 넓은 곳에서는 시야각을 키워 더 멀리 보여주고, 차에 타면 더 키운다.
     /// 소파에 앉으면 천천히 낮게 내려와 소파가 어느 쪽을 향하든 캐릭터를 정면에서 본다. 앉은 동안은 커서를 숨기고, 마우스를 움직이면
     /// 지면과 수평인 방향을 기준으로 마우스가 있는 쪽으로 캐릭터 둘레를 조금 돌고, 마우스 휠로 가까이 당기거나 멀리 뺀다. 앉아서 졸면 졸음만큼 다가간다.
-    /// 올려다보다 바닥에 닿으면 바닥 위에 머물 만큼만 천천히 다가가고, 다시 내려다보면 원래 줌으로 돌아간다.
-    /// 앉은 캐릭터를 가구 등이 거의 다 가리면 가린 것 앞까지 천천히 다가간다.
+    /// 올려다보다 카메라가 바닥에 닿으면 각도가 멈추고, 줌으로 다가갈수록 더 밑에서 올려다볼 수 있다.
+    /// 앉은 동안 카메라는 벽을 넘지 않게 벽 앞까지 다가가고, 천장 아래에 머물 만큼만 내려다본다. 가구에 가려지는 것은 그대로 둔다.
     /// </summary>
     [RequireComponent(typeof(Camera))]
     public sealed class CameraFollow : MonoBehaviour
@@ -19,8 +19,8 @@ namespace OverCleaning.InGame
         [SerializeField] private Vector3 _offset = new Vector3(0f, 18f, -13f);
         [Min(0.1f)] [SerializeField] private float _smoothTime = 0.15f;
 
-        [Tooltip("앉고 일어날 때 카메라가 도는 속도(초당 도). 많이 돌아야 하는 자리일수록 오래 걸린다.")]
-        [Min(1f)] [SerializeField] private float _seatTurnSpeed = 60f;
+        [Tooltip("앉고 일어날 때 카메라가 도는 것, 낮아지는 것, 다가가는 것이 함께 걸리는 시간(초). 앉았다 바로 일어나거나 다른 자리에 앉아도 그때 자리에서 다시 이만큼 걸린다.")]
+        [Min(0.1f)] [SerializeField] private float _seatDuration = 2f;
 
         [Tooltip("소파에 앉았을 때 처음 내려다보는 각도(수평이 0). 마우스를 움직이면 아래 둘러보는 각도로 옮겨 간다. 거리는 아래 줌이 정한다.")]
         [Range(-89f, 89f)] [SerializeField] private float _seatedStartPitch = 15f;
@@ -31,8 +31,8 @@ namespace OverCleaning.InGame
         [Tooltip("앉아서 마우스를 움직이거나 휠을 굴렸을 때 카메라가 따라오는 시간(초).")]
         [Min(0.1f)] [SerializeField] private float _seatedLookSmoothTime = 0.6f;
 
-        [Tooltip("앉아서 휠로 바꾸는 줌의 끝. 화면 세로에서 x는 가장 멀리서 캐릭터 전체가, y는 가장 가까이서 얼굴이 차지하는 비율. 앉으면 가장 멀리서 시작한다. 가장 멀리서 둘러봐도 로비 벽 안에 머물 만큼 가까워야 한다.")]
-        [SerializeField] private Vector2 _seatedScreenRatio = new Vector2(0.5f, 0.8f);
+        [Tooltip("앉아서 휠로 바꾸는 줌의 끝. 화면 세로에서 x는 가장 멀리서 캐릭터 전체가, y는 가장 가까이서 얼굴이 차지하는 비율. 앉으면 가장 멀리서 시작한다. 벽에 막히면 벽 앞까지 다가간다.")]
+        [SerializeField] private Vector2 _seatedScreenRatio = new Vector2(0.3f, 0.8f);
 
         [Tooltip("줌을 맞출 캐릭터 키와 얼굴 크기(m).")]
         [Min(0.01f)] [SerializeField] private float _characterHeight = 1.7f;
@@ -42,16 +42,16 @@ namespace OverCleaning.InGame
         [Min(0f)] [SerializeField] private float _faceCenterHeight = 1.1f;
 
         [Tooltip("휠 한 칸에 바뀌는 줌. 가장 멀리가 0, 가장 가까이가 1.")]
-        [Min(0.01f)] [SerializeField] private float _seatedZoomStep = 0.1f;
+        [Min(0.01f)] [SerializeField] private float _seatedZoomStep = 0.05f;
 
         [Tooltip("앉아서 다 잠들었을 때 다가가는 거리(m). 졸수록 이만큼까지 다가가고, 깨면 휠로 정한 거리로 돌아간다. 가장 가까운 줌보다 다가가지는 않는다.")]
         [Min(0f)] [SerializeField] private float _dozeApproachDistance = 2f;
 
-        [Tooltip("앉아서 올려다볼 때 카메라가 바닥(캐릭터 발 높이)에서 떨어져 있는 최소 높이(m). 닿으면 이 높이에 머물 만큼만 다가간다.")]
+        [Tooltip("앉아서 올려다볼 때 카메라가 바닥(캐릭터 발 높이)에서 떨어져 있는 최소 높이(m). 닿으면 더 올려다보지 못한다.")]
         [Min(0f)] [SerializeField] private float _floorClearance = 0.2f;
 
-        [Tooltip("앉아서 캐릭터가 이 비율 이상 가려지면 벽처럼 여겨 가린 것 앞까지 다가간다. 조금 가린 정도로는 다가가지 않는다.")]
-        [Range(0f, 1f)] [SerializeField] private float _occludedRatio = 0.8f;
+        [Tooltip("앉아서 카메라가 넘지 않을 벽과 천장의 레이어. 가구는 넣지 않아, 소파 등에 가려지는 것은 그대로 둔다.")]
+        [SerializeField] private LayerMask _seatedWallLayers;
 
         [Tooltip("넓게 볼 때의 시야각. 평소 시야각은 카메라에 설정된 값이다.")]
         [Range(1f, 179f)] [SerializeField] private float _wideFieldOfView = 45f;
@@ -68,8 +68,17 @@ namespace OverCleaning.InGame
         private Vector3 _focus;
         private Vector3 _velocity;
 
-        /// <summary>서 있으면 0, 앉아 있으면 1. 앉고 일어날 때 그 사이를 천천히 오간다.</summary>
-        private float _seatBlend;
+        /// <summary>앉아 쉬는 의자. 서 있으면 null. 바뀌면 카메라가 지금 자리에서 새 시점으로 옮겨 가기 시작한다.</summary>
+        private Chair _seatedChair;
+        /// <summary>앉거나 일어나며 옮겨 가는 진행도. 시작하면 0, 다 옮겨 가면 1.</summary>
+        private float _seatProgress = 1f;
+        /// <summary>마지막으로 그린 시점. x는 위아래 각도, y는 좌우 각도, z는 가운데 둘 점에서의 거리.</summary>
+        private Vector3 _view;
+        /// <summary>옮겨 가기 시작할 때의 시점. 앉다 말고 일어나도 그 자리에서 이어 가 튀지 않는다.</summary>
+        private Vector3 _fromView;
+        /// <summary>가운데 둘 점을 몸 위로 올린 높이(m)와, 옮겨 가기 시작할 때의 그 높이.</summary>
+        private float _focusHeight;
+        private float _fromFocusHeight;
         /// <summary>마지막으로 앉은 자리의 높이. 일어나는 동안에도 이 높이에서 바닥으로 천천히 내려온다.</summary>
         private float _seatHeight;
         /// <summary>마지막으로 앉은 자리에서 캐릭터 얼굴을 마주 보는 방향. 어느 쪽을 향한 자리든 정면에서 본다.</summary>
@@ -83,17 +92,14 @@ namespace OverCleaning.InGame
         private float _zoom;
         private float _targetZoom;
         private float _zoomVelocity;
-        /// <summary>바닥에 막혀 줌으로 정한 거리보다 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
-        private float _floorApproach;
-        private float _floorApproachVelocity;
-        /// <summary>캐릭터를 거의 다 가린 것 앞으로 나오려고 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
-        private float _obstacleApproach;
-        private float _obstacleApproachVelocity;
+        /// <summary>옮겨 가기 시작한 방향에서 새 방향까지 도는 각도(도). 도는 동안 지난 값을 이어 가 도는 쪽이 뒤집히지 않게 한다. 시작하면 NaN.</summary>
+        private float _seatTurn;
+        /// <summary>벽에 막혀 벽 앞까지 다가간 거리(m). 막힌 만큼을 천천히 따라간다.</summary>
+        private float _wallApproach;
+        private float _wallApproachVelocity;
 
-        /// <summary>가려졌는지 볼 때 캐릭터 키를 나눠 살피는 점 수.</summary>
-        private const int OcclusionSamples = 5;
-        /// <summary>가린 것 앞으로 나올 때 그 면에서 더 띄우는 거리(m).</summary>
-        private const float ObstacleClearance = 0.2f;
+        /// <summary>카메라를 벽과 천장에서 띄우는 거리(m). 가까운 클립면이 벽을 뚫지 않을 만큼이다.</summary>
+        private const float WallClearance = 0.4f;
 
         // 부딪침·미끄러짐 때 주는 화면 흔들림. 자리는 매 프레임 새로 구하므로 더한 변위를 걷어낼 필요가 없다.
         private float _shakeAmplitude;
@@ -108,13 +114,22 @@ namespace OverCleaning.InGame
         /// <summary>차에 탔는지. 바꾸면 시야각이 부드럽게 따라간다.</summary>
         public bool IsRiding { get; set; }
 
-        private static bool IsSeated => Chair.LocalResting != null;
-
         private void Awake()
         {
             _camera = GetComponent<Camera>();
             _normalFieldOfView = _camera.fieldOfView;
             _focus = transform.position - _offset;
+            _view = _fromView = NormalView;
+        }
+
+        /// <summary>서 있을 때의 시점. 위에서 비스듬히 내려다본다.</summary>
+        private Vector3 NormalView
+        {
+            get
+            {
+                Vector3 angles = Quaternion.LookRotation(-_offset).eulerAngles;
+                return new Vector3(angles.x, angles.y, _offset.magnitude);
+            }
         }
 
         /// <summary>대상이 순간이동했을 때 따라 미끄러지지 않고 바로 그 자리로 옮긴다.</summary>
@@ -138,9 +153,14 @@ namespace OverCleaning.InGame
 
             // 대상(몸)은 앉아도 바닥에 있고 모델만 자리 높이로 올라가므로, 앉은 만큼 그 높이를 더해 모델을 가운데 둔다.
             // 멀리서는 몸 가운데를, 가까이 당길수록 얼굴을 화면 가운데에 둔다.
-            float closeness = Mathf.Log(SeatedDistance() / FarDistance) / Mathf.Log(NearDistance / FarDistance);
-            float focusHeight = _seatHeight + Mathf.Lerp(_characterHeight * 0.5f, _faceCenterHeight, closeness);
-            Vector3 focusTarget = Target.position + Vector3.up * (focusHeight * Mathf.SmoothStep(0f, 1f, _seatBlend));
+            float focusHeight = 0f;
+            if (_seatedChair != null)
+            {
+                float closeness = Mathf.Log(SeatedDistance() / FarDistance) / Mathf.Log(NearDistance / FarDistance);
+                focusHeight = _seatHeight + Mathf.Lerp(_characterHeight * 0.5f, _faceCenterHeight, closeness);
+            }
+            _focusHeight = Mathf.Lerp(_fromFocusHeight, focusHeight, Mathf.SmoothStep(0f, 1f, _seatProgress));
+            Vector3 focusTarget = Target.position + Vector3.up * _focusHeight;
             _focus = Vector3.SmoothDamp(_focus, focusTarget, ref _velocity, _smoothTime);
             ApplyView();
             transform.position += UpdateShake();
@@ -149,58 +169,68 @@ namespace OverCleaning.InGame
         /// <summary>
         /// 각도와 거리를 정한 뒤 가운데 둘 점에서 그만큼 물러난다. 앉고 일어날 때와 둘레를 돌 때도
         /// 각도와 거리만 바뀌므로 캐릭터는 늘 화면 가운데에 있다.
+        /// 앉은 시점을 먼저 방 안에 맞춘 뒤 옮겨 가기 시작한 시점과 섞는다. 앉고 일어나며 도는 도중의 각도로 벽을 살피면
+        /// 지나는 길의 벽과 천장에 끌려 다가갔다가 물러나기 때문이다.
         /// </summary>
         private void ApplyView()
         {
-            Vector3 normalAngles = Quaternion.LookRotation(-_offset).eulerAngles;
-            float blend = Mathf.SmoothStep(0f, 1f, _seatBlend);
-            float pitch = Mathf.LerpAngle(normalAngles.x, _seatedLook.x, blend);
-            float yaw = Mathf.LerpAngle(normalAngles.y, _seatFacingYaw + _seatedLook.y, blend);
-            float distance = Mathf.Lerp(_offset.magnitude, SeatedDistance(), blend);
-
-            // 올려다보다 카메라가 바닥에 닿으면 바닥 위에 머물 만큼만 둘러보는 속도로 천천히 다가가고,
-            // 다 다가가기 전에는 지금 거리에서 바닥에 닿지 않는 각도까지만 내려간다. 다시 내려다보면 천천히 멀어진다.
-            if (Target != null)
+            Vector3 view = NormalView;
+            if (_seatedChair != null && Target != null)
             {
-                float heightAboveFloor = Mathf.Max(0f, _focus.y - Target.position.y - _floorClearance);
-                float descent = Mathf.Sin(-pitch * Mathf.Deg2Rad);
-                float targetApproach = descent > 0f ? Mathf.Max(0f, distance - heightAboveFloor / descent) : 0f;
-                _floorApproach = Mathf.SmoothDamp(_floorApproach, targetApproach, ref _floorApproachVelocity, _seatedLookSmoothTime);
-                distance = Mathf.Max(0.1f, distance - _floorApproach);
-                pitch = Mathf.Max(pitch, -Mathf.Asin(Mathf.Clamp01(heightAboveFloor / distance)) * Mathf.Rad2Deg);
+                view = new Vector3(_seatedLook.x, _seatFacingYaw + _seatedLook.y, SeatedDistance());
+                FitSeatedView(ref view.x, view.y, ref view.z);
+            }
+            else
+            {
+                // 서 있으면 벽에 막혀 다가간 거리를 비워, 다음에 앉을 때 지난번 거리에서 물러나며 시작하지 않게 한다.
+                _wallApproach = _wallApproachVelocity = 0f;
             }
 
-            // 다가가기 전 자리에서 가려졌는지 보므로, 다가간 뒤 안 가려졌다고 다시 물러나지 않는다.
-            Quaternion rotation = Quaternion.Euler(pitch, yaw, 0f);
-            float targetObstacleApproach = IsSeated && Target != null ? ObstacleApproach(rotation, distance) : 0f;
-            _obstacleApproach = Mathf.SmoothDamp(_obstacleApproach, targetObstacleApproach, ref _obstacleApproachVelocity, _seatedLookSmoothTime);
-            distance = Mathf.Max(0.1f, distance - _obstacleApproach);
-
-            transform.rotation = rotation;
+            float blend = Mathf.SmoothStep(0f, 1f, _seatProgress);
+            float pitch = Mathf.LerpAngle(_fromView.x, view.x, blend);
+            // 새 방향이 시작 방향의 거의 정반대면 마우스로 조금만 돌려도 더 가까운 쪽이 바뀐다.
+            // 가까운 쪽을 매번 새로 고르면 도는 도중 반대쪽으로 순간이동하므로, 옮겨 가기 시작할 때 도는 쪽을 정해 끝까지 이어 간다.
+            // 어느 쪽으로 돌든 벽 밖을 지나면 그 벽은 안에서만 보이는 면(InteriorSurface)이라 가리지 않는다.
+            float turn = Mathf.DeltaAngle(_fromView.y, view.y);
+            if (float.IsNaN(_seatTurn))
+                _seatTurn = turn;
+            turn += 360f * Mathf.Round((_seatTurn - turn) / 360f);
+            _seatTurn = turn;
+            float yaw = _fromView.y + turn * blend;
+            // 거리를 곱으로 섞어 캐릭터가 화면에서 늘 같은 배율로 커진다. 더하기로 섞으면 끝에 몰려 훅 다가간다.
+            float distance = _fromView.z * Mathf.Pow(view.z / _fromView.z, blend);
+            _view = new Vector3(pitch, yaw, distance);
+            transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             transform.position = _focus - transform.forward * distance;
         }
 
-        /// <summary>
-        /// 이 각도와 거리에서 앉은 캐릭터가 거의 다 가려지면, 가린 것 중 캐릭터 쪽 면 앞까지 다가갈 거리. 아니면 0.
-        /// 캐릭터 키를 몇 점으로 나눠 각 점에서 카메라 쪽으로 선을 긋고, 막힌 점의 비율로 가려진 정도를 잰다.
-        /// </summary>
-        private float ObstacleApproach(Quaternion rotation, float distance)
+        /// <summary>앉은 시점의 각도와 거리를 바닥 위, 천장 아래, 벽 안에 맞춘다. 가구는 살피지 않으므로 소파 등에 가려지는 것은 그대로 둔다.</summary>
+        private void FitSeatedView(ref float pitch, float yaw, ref float distance)
         {
-            Vector3 forward = rotation * Vector3.forward;
-            Vector3 cameraPosition = _focus - forward * distance;
-            int blockedCount = 0;
-            float approach = 0f;
-            for (int i = 0; i < OcclusionSamples; i++)
-            {
-                float height = _seatHeight + _characterHeight * (i + 0.5f) / OcclusionSamples;
-                Vector3 point = Target.position + Vector3.up * height;
-                if (!Physics.Linecast(point, cameraPosition, out RaycastHit hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                    continue;
-                blockedCount++;
-                approach = Mathf.Max(approach, Vector3.Dot(hit.point - cameraPosition, forward) + ObstacleClearance);
-            }
+            // 올려다보다 카메라가 바닥에 닿으면 더 내려가지 않고 각도가 멈춘다. 줌으로 다가가면 더 밑에서 올려다볼 수 있다.
+            float heightAboveFloor = Mathf.Max(0f, _focus.y - Target.position.y - _floorClearance);
+            pitch = Mathf.Max(pitch, -Mathf.Asin(Mathf.Clamp01(heightAboveFloor / distance)) * Mathf.Rad2Deg);
 
-            return blockedCount >= OcclusionSamples * _occludedRatio ? approach : 0f;
+            // 천장 아래에 머물 만큼만 내려다본다. 거리를 줄이면 가장 멀리 본 줌이 천장 높이에 묶이므로 각도를 줄인다.
+            if (Physics.Raycast(_focus, Vector3.up, out RaycastHit ceiling, distance, _seatedWallLayers,
+                    QueryTriggerInteraction.Ignore))
+                pitch = Mathf.Min(pitch, Mathf.Asin(Mathf.Clamp01((ceiling.distance - WallClearance) / distance)) * Mathf.Rad2Deg);
+
+            // 벽을 넘지 않게 벽 앞까지 다가간다. 벽 밖이 비치지 않게 다가갈 때는 바로, 물러날 때는 천천히 따라간다.
+            float targetWallApproach = 0f;
+            if (Physics.SphereCast(_focus, WallClearance * 0.75f, Quaternion.Euler(pitch, yaw, 0f) * Vector3.back,
+                    out RaycastHit wall, distance, _seatedWallLayers, QueryTriggerInteraction.Ignore))
+                targetWallApproach = distance - wall.distance;
+            if (targetWallApproach >= _wallApproach)
+            {
+                _wallApproach = targetWallApproach;
+                _wallApproachVelocity = 0f;
+            }
+            else
+            {
+                _wallApproach = Mathf.SmoothDamp(_wallApproach, targetWallApproach, ref _wallApproachVelocity, _seatedLookSmoothTime);
+            }
+            distance = Mathf.Max(0.1f, distance - _wallApproach);
         }
 
         /// <summary>앉아서 가장 멀리 볼 때의 거리. 캐릭터 전체가 화면 세로에서 정한 비율을 차지한다.</summary>
@@ -231,24 +261,32 @@ namespace OverCleaning.InGame
         /// </summary>
         private void UpdateSeatedView()
         {
-            bool isSeated = IsSeated;
+            // 앉거나 일어나거나 다른 자리에 앉으면, 지금 보이는 시점에서 새 시점으로 늘 같은 시간 동안 옮겨 간다.
+            // 옮겨 가는 도중이어도 처음부터 다시 세므로 일찍 끝나지 않고, 새 자리의 방향이 한 번에 섞이지도 않는다.
+            if (Chair.LocalResting != _seatedChair)
+            {
+                _seatedChair = Chair.LocalResting;
+                _seatProgress = 0f;
+                _fromView = _view;
+                _fromFocusHeight = _focusHeight;
+                _seatTurn = float.NaN;
+            }
+            bool isSeated = _seatedChair != null;
             if (isSeated && Target != null)
             {
-                Transform seat = Chair.LocalResting.Seat;
+                Transform seat = _seatedChair.Seat;
                 _seatHeight = seat.position.y - Target.position.y;
                 _seatFacingYaw = seat.eulerAngles.y + 180f;
             }
-            // 평소 시점과 앉은 시점 사이의 각도만큼 걸리게 해, 어느 자리든 같은 속도로 돈다.
-            Quaternion normalRotation = Quaternion.LookRotation(-_offset);
-            Quaternion seatedRotation = Quaternion.Euler(_seatedLook.x, _seatFacingYaw + _seatedLook.y, 0f);
-            float turnAngle = Mathf.Max(1f, Quaternion.Angle(normalRotation, seatedRotation));
-            _seatBlend = Mathf.MoveTowards(_seatBlend, isSeated ? 1f : 0f, Time.deltaTime * _seatTurnSpeed / turnAngle);
+            _seatProgress = Mathf.MoveTowards(_seatProgress, 1f, Time.deltaTime / _seatDuration);
             // 앉아 쉬는 동안은 마우스 위치로만 둘러보므로 커서를 숨긴다.
             Cursor.visible = !isSeated;
 
+            // 다 앉기 전에는 둘러보기와 휠을 받지 않아, 다가가는 도중에 목표가 바뀌지 않게 한다.
+            bool hasLanded = isSeated && _seatProgress >= 1f;
             Vector2 targetLook = new Vector2(_seatedStartPitch, 0f);
             Mouse mouse = Mouse.current;
-            if (isSeated && mouse != null)
+            if (hasLanded && mouse != null)
             {
                 if (mouse.delta.ReadValue() != Vector2.zero)
                     _isSeatedLooking = true;

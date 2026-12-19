@@ -1,12 +1,13 @@
 using System;
-using TMPro;
+using System.Collections.Generic;
+using OverCleaning.Network;
 using Unity.Netcode;
 using UnityEngine;
 
 namespace OverCleaning.Lobby
 {
     /// <summary>
-    /// 호텔 엘리베이터 한 대. 층은 세로로 쌓여 있고, 칸 하나가 승강로를 오르내린다. 문과 층 표시는 층마다 있다.
+    /// 호텔 엘리베이터 한 대. 층은 세로로 쌓여 있고, 칸 하나가 승강로를 오르내린다. 문은 층마다 있다.
     ///
     /// 실제 엘리베이터처럼 칸 안 층 버튼은 누르면 등록되고 다시 누르면 취소되며, 바깥 버튼은 그 층을 부른다.
     /// 가는 방향 앞쪽에서 등록된 층 가운데 지금 빠르기로 멈출 수 있는 가장 가까운 층에 선다.
@@ -28,8 +29,6 @@ namespace OverCleaning.Lobby
             public Transform DoorLeft;
             [Tooltip("오른쪽 문짝. 로컬 +X로 열린다.")]
             public Transform DoorRight;
-            [Tooltip("문 위의 층 표시.")]
-            public TMP_Text Indicator;
         }
 
         /// <summary>한 번의 움직임. 위치는 층 단위(1층이 0)이고 빠르기는 1초에 가는 층 수다. 방향이 0이면 서 있다.</summary>
@@ -81,6 +80,8 @@ namespace OverCleaning.Lobby
         /// <summary>바깥 버튼으로 부른 층. 층마다 한 비트다. 바깥 버튼 불빛에 쓰므로 모두에게 알린다.</summary>
         private readonly NetworkVariable<int> _hallCalls = new NetworkVariable<int>();
 
+        private readonly List<NetworkObject> _remotePlayers = new List<NetworkObject>();
+
         // 서버만 쓴다.
         private int _lastDirection = 1;
         private float _holdTimer;
@@ -122,17 +123,6 @@ namespace OverCleaning.Lobby
             }
 
             _carRest = _car.position;
-        }
-
-        public override void OnNetworkSpawn()
-        {
-            _currentFloor.OnValueChanged += OnCurrentFloorChanged;
-            ShowCurrentFloor();
-        }
-
-        public override void OnNetworkDespawn()
-        {
-            _currentFloor.OnValueChanged -= OnCurrentFloorChanged;
         }
 
         /// <summary>바깥 버튼. 그 층으로 부른다.</summary>
@@ -181,6 +171,27 @@ namespace OverCleaning.Lobby
 
         /// <summary>몸은 물리로 움직이므로 칸에 싣는 일도 물리 단계에서 한다.</summary>
         private void FixedUpdate() => CarryLocalPlayer();
+
+        /// <summary>
+        /// 다른 사람의 높이는 네트워크로 늦게 와서, 칸이 움직이는 동안 바닥에 묻히거나 떠 보인다.
+        /// 칸 바닥 위에 있는 다른 사람은 이 기기가 그린 칸 바닥 높이에 맞춰 그린다.
+        /// NetworkTransform이 다른 사람의 자리를 정한(PreLateUpdate) 뒤라 LateUpdate에서 고친다.
+        /// </summary>
+        private void LateUpdate()
+        {
+            if (!IsSpawned)
+                return;
+            float height = _car.position.y;
+            RemotePlayers.Collect(NetworkManager, _remotePlayers);
+            foreach (NetworkObject spawned in _remotePlayers)
+            {
+                if (!IsAboveCar(spawned.transform.position))
+                    continue;
+                Vector3 position = spawned.transform.position;
+                position.y = height;
+                spawned.transform.position = position;
+            }
+        }
 
         [Rpc(SendTo.Server)]
         private void CallRpc(int floor)
@@ -465,16 +476,6 @@ namespace OverCleaning.Lobby
                 _floors[index].DoorLeft.localPosition = _closedLeft[index] + Vector3.left * offset;
                 _floors[index].DoorRight.localPosition = _closedRight[index] + Vector3.right * offset;
             }
-        }
-
-        private void OnCurrentFloorChanged(int previous, int current) => ShowCurrentFloor();
-
-        /// <summary>모든 층의 문 위에 엘리베이터가 지금 있는 층을 띄운다.</summary>
-        private void ShowCurrentFloor()
-        {
-            string name = _floors[_currentFloor.Value].Name;
-            foreach (Floor floor in _floors)
-                floor.Indicator.text = name;
         }
     }
 }
