@@ -19,8 +19,8 @@ namespace OverCleaning.InGame
         [SerializeField] private Vector3 _offset = new Vector3(0f, 18f, -13f);
         [Min(0.1f)] [SerializeField] private float _smoothTime = 0.15f;
 
-        [Tooltip("앉고 일어날 때 카메라가 도는 속도(초당 도). 많이 돌아야 하는 자리일수록 오래 걸린다.")]
-        [Min(1f)] [SerializeField] private float _seatTurnSpeed = 60f;
+        [Tooltip("앉고 일어날 때 카메라가 도는 것, 낮아지는 것, 다가가는 것이 함께 걸리는 시간(초).")]
+        [Min(0.1f)] [SerializeField] private float _seatDuration = 2f;
 
         [Tooltip("소파에 앉았을 때 처음 내려다보는 각도(수평이 0). 마우스를 움직이면 아래 둘러보는 각도로 옮겨 간다. 거리는 아래 줌이 정한다.")]
         [Range(-89f, 89f)] [SerializeField] private float _seatedStartPitch = 15f;
@@ -182,7 +182,8 @@ namespace OverCleaning.InGame
                 _seatTurn = seatTurn;
             }
             float yaw = normalAngles.y + seatTurn * blend;
-            float distance = Mathf.Lerp(_offset.magnitude, seatedDistance, blend);
+            // 거리를 곱으로 섞어 캐릭터가 화면에서 늘 같은 배율로 커진다. 더하기로 섞으면 끝에 몰려 훅 다가간다.
+            float distance = _offset.magnitude * Mathf.Pow(seatedDistance / _offset.magnitude, blend);
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             transform.position = _focus - transform.forward * distance;
         }
@@ -261,17 +262,15 @@ namespace OverCleaning.InGame
                 _seatHeight = seat.position.y - Target.position.y;
                 _seatFacingYaw = seat.eulerAngles.y + 180f;
             }
-            // 평소 시점과 앉은 시점 사이의 각도만큼 걸리게 해, 어느 자리든 같은 속도로 돈다.
-            Quaternion normalRotation = Quaternion.LookRotation(-_offset);
-            Quaternion seatedRotation = Quaternion.Euler(_seatedLook.x, _seatFacingYaw + _seatedLook.y, 0f);
-            float turnAngle = Mathf.Max(1f, Quaternion.Angle(normalRotation, seatedRotation));
-            _seatBlend = Mathf.MoveTowards(_seatBlend, isSeated ? 1f : 0f, Time.deltaTime * _seatTurnSpeed / turnAngle);
+            _seatBlend = Mathf.MoveTowards(_seatBlend, isSeated ? 1f : 0f, Time.deltaTime / _seatDuration);
             // 앉아 쉬는 동안은 마우스 위치로만 둘러보므로 커서를 숨긴다.
             Cursor.visible = !isSeated;
 
+            // 다 앉기 전에는 둘러보기와 휠을 받지 않아, 다가가는 도중에 목표가 바뀌지 않게 한다.
+            bool hasLanded = isSeated && _seatBlend >= 1f;
             Vector2 targetLook = new Vector2(_seatedStartPitch, 0f);
             Mouse mouse = Mouse.current;
-            if (isSeated && mouse != null)
+            if (hasLanded && mouse != null)
             {
                 if (mouse.delta.ReadValue() != Vector2.zero)
                     _isSeatedLooking = true;
