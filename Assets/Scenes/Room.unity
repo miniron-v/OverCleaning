@@ -33643,13 +33643,7 @@ MonoBehaviour:
   _vignette: {fileID: 169464611}
   _blackout: {fileID: 1179629418}
   _idleDelay: 5
-  _firstDozeDuration: 5
-  _awakeDuration: 2
-  _deepSleepDuration: 5
-  _drowsinessSpeed: 5
   _wakeFadeDuration: 0.6
-  _firstDozeDepth: 0.4
-  _awakeDepth: 0.1
 --- !u!1 &1758931919
 GameObject:
   m_ObjectHideFlags: 0

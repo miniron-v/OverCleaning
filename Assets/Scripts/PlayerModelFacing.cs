@@ -8,7 +8,7 @@ namespace OverCleaning.InGame
     /// 루트를 돌리면 들고 있는 청소기가 충돌 검사 없이 함께 돌아가므로 모델만 돌린다.
     /// 이동은 위치 변화로, 든 물건은 자식 관계로 읽으므로 둘 다 입력 없이도
     /// 원격 플레이어가 같은 방향을 본다. 걷는 동작도 같은 위치 변화로 정한다.
-    /// 조는 정도와 깜짝 깨는 순간은 주인이 정해 모두에게 알린다.
+    /// 졸기 시작과 깨기, 깜짝 놀라는 순간만 주인이 모두에게 알리고, 조는 동작은 화면마다 애니메이션이 그린다.
     /// </summary>
     public sealed class PlayerModelFacing : NetworkBehaviour
     {
@@ -16,19 +16,13 @@ namespace OverCleaning.InGame
         [SerializeField] private Transform _model;
         [Min(1f)] [SerializeField] private float _turnSpeed = 720f;
 
-        [Header("졸기")]
-        [Tooltip("다 잠들었을 때 앞으로 숙이는 각도.")]
-        [SerializeField] private float _dozeTilt = 30f;
-        [Tooltip("졸 때 좌우로 꾸벅이는 각도.")]
-        [SerializeField] private float _dozeSway = 5f;
-        [Tooltip("깜짝 놀라 튀어 오르는 높이와 시간(초).")]
-        [SerializeField] private float _startleHeight = 0.35f;
-        [Min(0.05f)] [SerializeField] private float _startleDuration = 0.35f;
-
         /// <summary>1초에 이만큼(m) 넘게 움직이면 걷는 동작을 한다. 걷는 속도(5)보다 한참 작다.</summary>
         private const float WalkingSpeed = 0.5f;
 
         private static readonly int IsWalkingId = Animator.StringToHash("IsWalking");
+        private static readonly int IsDozingId = Animator.StringToHash("IsDozing");
+        private static readonly int StartleId = Animator.StringToHash("Startle");
+        private static readonly int DrowsinessId = Animator.StringToHash("Drowsiness");
 
         private Animator _animator;
         private Vector3 _previousPosition;
@@ -45,32 +39,49 @@ namespace OverCleaning.InGame
         /// </summary>
         public Transform SeatPoint { get; set; }
 
-        /// <summary>앉아서 조는 정도. 0은 깨어 있음, 1은 다 잠듦. 앉은 동안만 모델을 숙인다. 주인만 바꿀 수 있다.</summary>
-        public float Drowsiness
-        {
-            get => _drowsiness.Value;
-            set
-            {
-                if (IsOwner)
-                    _drowsiness.Value = value;
-            }
-        }
+        /// <summary>
+        /// 앉아서 조는 정도. 0은 깨어 있음, 1은 다 잠듦. 조는 동작(Doze, Sleep 클립)의 Drowsiness 커브를 읽는다.
+        /// 화면 효과가 캐릭터의 동작과 같은 때 짙어지게 한다.
+        /// </summary>
+        public float Drowsiness => _animator != null && _animator.isActiveAndEnabled ? _animator.GetFloat(DrowsinessId) : 0f;
 
-        private readonly NetworkVariable<float> _drowsiness =
-            new NetworkVariable<float>(writePerm: NetworkVariableWritePermission.Owner);
+        /// <summary>졸고 있는지. 졸기 시작할 때와 깰 때만 바뀌므로, 졸음은 화면마다 같은 클립으로 그린다.</summary>
+        public bool IsDozing => _isDozing.Value;
+
+        private readonly NetworkVariable<bool> _isDozing =
+            new NetworkVariable<bool>(writePerm: NetworkVariableWritePermission.Owner);
         private Vector3 _modelLocalPosition;
-        private float _startleTime = -10f;
 
-        /// <summary>졸다가 깜짝 놀라 깬다. 앉은 자리에서 튀어 오르며 뒤로 젖힌다. 주인이 부르면 다른 화면에서도 놀란다.</summary>
+        /// <summary>졸다가 깜짝 놀라 깬다(Startle 클립). 주인이 부르면 다른 화면에서도 놀란다.</summary>
         public void Startle()
         {
-            _startleTime = Time.time;
+            PlayStartle();
             if (IsOwner)
                 StartleRpc();
         }
 
         [Rpc(SendTo.NotMe)]
-        private void StartleRpc() => _startleTime = Time.time;
+        private void StartleRpc() => PlayStartle();
+
+        private void PlayStartle()
+        {
+            if (_animator != null && _animator.isActiveAndEnabled)
+                _animator.SetTrigger(StartleId);
+        }
+
+        /// <summary>졸기 시작한다. 주인만 부를 수 있다.</summary>
+        public void BeginDoze()
+        {
+            if (IsOwner)
+                _isDozing.Value = true;
+        }
+
+        /// <summary>졸음에서 깬다. 주인만 부를 수 있다.</summary>
+        public void EndDoze()
+        {
+            if (IsOwner)
+                _isDozing.Value = false;
+        }
 
         private void Awake()
         {
@@ -92,20 +103,18 @@ namespace OverCleaning.InGame
             if (_animator == null || !_animator.isActiveAndEnabled)
                 _animator = _model.GetComponentInChildren<Animator>();
             if (_animator != null)
+            {
                 _animator.SetBool(IsWalkingId, isWalking);
-            // 놀란 순간 1, 짧게 튀어 올랐다 내려앉으며 0이 된다.
-            float startle = Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.time - _startleTime) / _startleDuration));
+                // 숙이고 꾸벅이는 것과 놀라 튀어 오르는 것은 클립이 모델 아래에서 움직인다. 앉은 동안만 존다.
+                _animator.SetBool(IsDozingId, IsDozing && SeatPoint != null);
+            }
             if (SeatPoint != null)
-                _model.position = SeatPoint.position + Vector3.up * (_startleHeight * startle);
+                _model.position = SeatPoint.position;
             else
                 _model.localPosition = _modelLocalPosition;
             if (FacingTarget != null)
             {
-                // 앉은 자리를 축으로 졸수록 앞으로 숙이고 천천히 좌우로 꾸벅인다. 놀라면 뒤로 젖힌다.
-                float doze = SeatPoint != null ? Drowsiness : 0f;
-                Quaternion lean = Quaternion.Euler(doze * _dozeTilt - startle * 15f, 0f,
-                    Mathf.Sin(Time.time * 1.5f) * _dozeSway * doze);
-                _model.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(FacingTarget.forward, Vector3.up), Vector3.up) * lean;
+                _model.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(FacingTarget.forward, Vector3.up), Vector3.up);
                 return;
             }
 
