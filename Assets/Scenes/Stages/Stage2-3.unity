@@ -193,7 +193,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: bdd7db7300464c409453f8bbaeceb5ae, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeField
 --- !u!4 &78777825 stripped
 Transform:
@@ -468,43 +468,43 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 1655522180}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[1]'
-      value:
+      value: 
       objectReference: {fileID: 716443426}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[2]'
-      value:
+      value: 
       objectReference: {fileID: 2073458926}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[3]'
-      value:
+      value: 
       objectReference: {fileID: 1387406403}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[4]'
-      value:
+      value: 
       objectReference: {fileID: 2021958164}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[5]'
-      value:
+      value: 
       objectReference: {fileID: 214794022}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[6]'
-      value:
+      value: 
       objectReference: {fileID: 257219362}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[7]'
-      value:
+      value: 
       objectReference: {fileID: 1937583302}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[8]'
-      value:
+      value: 
       objectReference: {fileID: 964055919}
     - target: {fileID: 5846160924473698295, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: '_spots.Array.data[9]'
-      value:
+      value: 
       objectReference: {fileID: 1363029099}
     - target: {fileID: 6093212928762359290, guid: 43a5600a002024fedbb9e19c8850bc9c, type: 3}
       propertyPath: m_Name
@@ -762,7 +762,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
 --- !u!1 &236093309
 GameObject:
@@ -885,7 +885,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
 --- !u!1 &259068766
 GameObject:
@@ -1157,7 +1157,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fcea857c06dcb9343b2f44dff4eb6a0e, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.PlacementMarker
 --- !u!1001 &398269402
 PrefabInstance:
@@ -1209,7 +1209,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2083960760814317406, guid: 121c48b94fbaf4939b98e4222571268b, type: 3}
       propertyPath: _grimeField
-      value:
+      value: 
       objectReference: {fileID: 8560431}
     - target: {fileID: 2203588462697318016, guid: 121c48b94fbaf4939b98e4222571268b, type: 3}
       propertyPath: m_InScenePlaced
@@ -1232,6 +1232,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 121c48b94fbaf4939b98e4222571268b, type: 3}
+--- !u!1 &398269403 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 5032139551650251775, guid: 121c48b94fbaf4939b98e4222571268b, type: 3}
+  m_PrefabInstance: {fileID: 398269402}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -1434,7 +1439,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1977336995657097778, guid: ed78a935496824063ac99f3dafb9a215, type: 3}
       propertyPath: '_floors.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 2110010011}
     - target: {fileID: 2745000475344386528, guid: ed78a935496824063ac99f3dafb9a215, type: 3}
       propertyPath: m_LocalPosition.x
@@ -1781,7 +1786,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
 --- !u!1001 &719425149
 PrefabInstance:
@@ -2102,7 +2107,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5645800876889887947, guid: 015cb9d6e2cb3488abb45be70875a58c, type: 3}
       propertyPath: _spot
-      value:
+      value: 
       objectReference: {fileID: 337548306}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2277,7 +2282,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
 --- !u!1001 &1037926862
 PrefabInstance:
@@ -2289,7 +2294,7 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 2225595324656277081, guid: e03b3771848da402b86ee2c7bef458df, type: 3}
       propertyPath: _grimeField
-      value:
+      value: 
       objectReference: {fileID: 8560431}
     - target: {fileID: 2898827895135333879, guid: e03b3771848da402b86ee2c7bef458df, type: 3}
       propertyPath: m_InScenePlaced
@@ -2352,6 +2357,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: e03b3771848da402b86ee2c7bef458df, type: 3}
+--- !u!1 &1037926863 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 4597336064372292739, guid: e03b3771848da402b86ee2c7bef458df, type: 3}
+  m_PrefabInstance: {fileID: 1037926862}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &1050500076
 GameObject:
   m_ObjectHideFlags: 0
@@ -3450,8 +3460,90 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
+--- !u!1001 &1370059754
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 1832927601725251237, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_Name
+      value: Vacuum 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2035069217969188509, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: _trashCan
+      value: 
+      objectReference: {fileID: 2130000003}
+    - target: {fileID: 2035069217969188509, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: _dustField
+      value: 
+      objectReference: {fileID: 2100000002}
+    - target: {fileID: 4977858290608408432, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_InScenePlaced
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 4977858290608408432, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: GlobalObjectIdHash
+      value: 291361669
+      objectReference: {fileID: 0}
+    - target: {fileID: 4977858290608408432, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: InScenePlacedSourceGlobalObjectIdHash
+      value: 1665822448
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -2.2
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -0.1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 6626883141378613989, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+--- !u!1 &1370059755 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1832927601725251237, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+  m_PrefabInstance: {fileID: 1370059754}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1378412251
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -3466,11 +3558,11 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 2035069217969188509, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
       propertyPath: _trashCan
-      value:
+      value: 
       objectReference: {fileID: 2130000003}
     - target: {fileID: 2035069217969188509, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
       propertyPath: _dustField
-      value:
+      value: 
       objectReference: {fileID: 2100000002}
     - target: {fileID: 4977858290608408432, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
       propertyPath: m_InScenePlaced
@@ -3529,6 +3621,11 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+--- !u!1 &1378412252 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 1832927601725251237, guid: 63d933aa957fd4008baa60d3b70a2577, type: 3}
+  m_PrefabInstance: {fileID: 1378412251}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1387406402 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2611164036948170142, guid: 1d4aefa0d624d4967a790e58f9bbb642, type: 3}
@@ -3543,7 +3640,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
 --- !u!4 &1392512938 stripped
 Transform:
@@ -3910,7 +4007,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
 --- !u!1 &1655802217
 GameObject:
@@ -4257,6 +4354,87 @@ Transform:
   - {fileID: 716443425}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1874250349
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1874250351}
+  - component: {fileID: 1874250350}
+  - component: {fileID: 1874250352}
+  m_Layer: 0
+  m_Name: Tool Count By Players
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1874250350
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1874250349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d5a57f767e5e46a458fc5d3c628d0cbb, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Netcode.Runtime::Unity.Netcode.NetworkObject
+  GlobalObjectIdHash: 4213049494
+  InScenePlacedSourceGlobalObjectIdHash: 0
+  m_InScenePlacedDisabledByDefault: 0
+  DeferredDespawnTick: 0
+  Ownership: 1
+  AlwaysReplicateAsRoot: 0
+  SynchronizeTransform: 1
+  m_InScenePlaced: 1
+  ActiveSceneSynchronization: 0
+  SceneMigrationSynchronization: 0
+  SpawnWithObservers: 1
+  DontDestroyWithOwner: 0
+  AutoObjectParentSync: 1
+  SyncOwnerTransformWhenParented: 1
+  AllowOwnerToParent: 0
+--- !u!4 &1874250351
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1874250349}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1874250352
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1874250349}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8a4d9ecc017f9164fba13aa8d4eec808, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.ToolCountByPlayers
+  ShowTopMostFoldoutHeaderGroup: 1
+  _toolGroups:
+  - Tools:
+    - {fileID: 1378412252}
+    - {fileID: 1370059755}
+  - Tools:
+    - {fileID: 398269403}
+  - Tools:
+    - {fileID: 1037926863}
 --- !u!1 &1885756538
 GameObject:
   m_ObjectHideFlags: 0
@@ -4401,7 +4579,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5955382899794502387, guid: b34af055031f54953b77c7351847f69c, type: 3}
       propertyPath: _dustField
-      value:
+      value: 
       objectReference: {fileID: 2100000002}
     - target: {fileID: 8713536701959982073, guid: b34af055031f54953b77c7351847f69c, type: 3}
       propertyPath: m_InScenePlaced
@@ -4575,7 +4753,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
 --- !u!1001 &1947978273
 PrefabInstance:
@@ -4648,7 +4826,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
 --- !u!1 &2022109681
 GameObject:
@@ -4954,7 +5132,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6c16e04144a8479db8c39e8ac524d472, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GrimeSpot
 --- !u!1 &2081261361
 GameObject:
@@ -5082,7 +5260,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 78028bda62d94aaabbf4fb7fa185c603, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.DustField
 --- !u!1 &2110000000
 GameObject:
@@ -5289,7 +5467,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 67b7b951bdc24f44b77116f17b12e910, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.TrashCan
 --- !u!1001 &2135695240
 PrefabInstance:
@@ -5367,6 +5545,7 @@ SceneRoots:
   - {fileID: 1480306531}
   - {fileID: 1930677083}
   - {fileID: 1378412251}
+  - {fileID: 1370059754}
   - {fileID: 1904958491}
   - {fileID: 932174860}
   - {fileID: 1776791154}
@@ -5382,3 +5561,4 @@ SceneRoots:
   - {fileID: 1655802218}
   - {fileID: 719425149}
   - {fileID: 902053043}
+  - {fileID: 1874250351}
