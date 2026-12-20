@@ -9121,11 +9121,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GameRound
   ShowTopMostFoldoutHeaderGroup: 1
   _roundDuration: 180
-  _countdownDuration: 3
-  _countdownImages:
-  - {fileID: 2800000, guid: 9e076b69cc26466fae51189d9afe77c7, type: 3}
-  - {fileID: 2800000, guid: ccade85a9c5c4ce7be68fd63ba9a4e0f, type: 3}
-  - {fileID: 2800000, guid: a05daccc833345dca8b9a03de999977d, type: 3}
+  _countdownDuration: 4
+  _keycapImage: {fileID: 2800000, guid: 0eef02e9e5b96594ebfd85c07f098391, type: 3}
   _resultDuration: 8
   _timeUpDuration: 2.5
   _dustField: {fileID: 2100000002}
