@@ -1,3 +1,4 @@
+using OverCleaning.InGame;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -66,6 +67,11 @@ namespace OverCleaning.Interaction
 
         private IInteractable FindClosestTarget()
         {
+            // 잡은 소파는 탐색 반경을 벗어나거나 다른 물건이 가까워져도 바로 놓을 수 있다.
+            CoopCarriable lifted = CoopCarriable.LocalLiftedItem;
+            if (lifted != null)
+                return lifted;
+
             Vector3 center = transform.position + Vector3.up * 0.5f;
             int count = Physics.OverlapSphereNonAlloc(center, _interactionRadius, _overlapBuffer,
                 _interactableLayers, QueryTriggerInteraction.Collide);

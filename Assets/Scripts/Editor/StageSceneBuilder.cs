@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using OverCleaning.InGame;
-using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -126,7 +124,7 @@ namespace OverCleaning.EditorTools
             List<GrimeSpot> spots = ArrangeGrime(stage, halfWidth, halfDepth, bedroomX);
             DustClump[] clumps = ArrangeTools(stage, halfWidth, halfDepth, bedroomX);
 
-            GrimeField grimeField = Object.FindFirstObjectByType<GrimeField>();
+            GrimeField grimeField = Object.FindAnyObjectByType<GrimeField>();
             if (spots.Count == 0)
             {
                 Object.DestroyImmediate(grimeField.gameObject);
@@ -134,25 +132,23 @@ namespace OverCleaning.EditorTools
             }
             else
             {
-                SetReferenceArray(grimeField, "_spots", spots.ToArray());
+                CleaningPrefabs.SetReferences(grimeField, "_spots", spots.ToArray());
             }
 
-            DustField dustField = Object.FindFirstObjectByType<DustField>();
-            SetReferenceArray(dustField, "_floors", new Object[] { floor });
+            DustField dustField = Object.FindAnyObjectByType<DustField>();
+            CleaningPrefabs.SetReferences(dustField, "_floors", new Object[] { floor });
             var dustSettings = new SerializedObject(dustField);
             // 원본의 밀도(먼지 크기가 커서 듬성듬성)를 넓이에 맞춰 옮긴다. 7㎡마다 10개.
             dustSettings.FindProperty("_dustCount").intValue = Mathf.RoundToInt(stage.Width * stage.Depth / 7f * 10f);
             dustSettings.ApplyModifiedPropertiesWithoutUndo();
 
-            GameRound gameRound = Object.FindFirstObjectByType<GameRound>();
-            var round = new SerializedObject(gameRound);
-            round.FindProperty("_grimeField").objectReferenceValue = grimeField;
-            round.ApplyModifiedPropertiesWithoutUndo();
-            SetReferenceArray(gameRound, "_dustClumps", clumps);
+            GameRound gameRound = Object.FindAnyObjectByType<GameRound>();
+            CleaningPrefabs.SetReference(gameRound, "_grimeField", grimeField);
+            CleaningPrefabs.SetReferences(gameRound, "_dustClumps", clumps);
 
             ArrangeSpawnPoints(halfDepth, 1f);
 
-            RefreshNetworkObjectHashes();
+            CleaningPrefabs.RefreshNetworkObjectHashes();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }
@@ -272,8 +268,10 @@ namespace OverCleaning.EditorTools
                 Object.DestroyImmediate(floorStains.GetChild(index).gameObject);
             for (int index = 0; index < positions.Length; index++)
             {
-                Transform stain = floorStains.GetChild(index);
-                stain.position = new Vector3(positions[index].x, stain.position.y, positions[index].z);
+                Transform stain = index < floorStains.childCount
+                    ? floorStains.GetChild(index)
+                    : CleaningPrefabs.CreateFloorStain(floorStains, index + 1);
+                stain.position = positions[index] + Vector3.up * 0.012f;
                 spots.Add(stain.GetComponentInChildren<GrimeSpot>(true));
             }
 
@@ -402,32 +400,6 @@ namespace OverCleaning.EditorTools
         {
             target.position = position;
             target.rotation = Quaternion.Euler(0f, yaw, 0f);
-        }
-
-        private static void SetReferenceArray(Component component, string property, Object[] values)
-        {
-            var serialized = new SerializedObject(component);
-            SerializedProperty array = serialized.FindProperty(property);
-            array.arraySize = values.Length;
-            for (int index = 0; index < values.Length; index++)
-                array.GetArrayElementAtIndex(index).objectReferenceValue = values[index];
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        /// <summary>
-        /// 복사한 씬의 NetworkObject가 원본의 GlobalObjectIdHash를 들고 저장되지 않게
-        /// 저장 전에 갱신한다. OnValidate가 하는 일과 같다.
-        /// </summary>
-        private static void RefreshNetworkObjectHashes()
-        {
-            MethodInfo onValidate = typeof(NetworkObject).GetMethod(
-                "OnValidate", BindingFlags.Instance | BindingFlags.NonPublic);
-            foreach (NetworkObject networkObject in
-                Object.FindObjectsByType<NetworkObject>(FindObjectsSortMode.None))
-            {
-                onValidate?.Invoke(networkObject, null);
-                EditorUtility.SetDirty(networkObject);
-            }
         }
     }
 }

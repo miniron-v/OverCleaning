@@ -62,7 +62,6 @@ namespace OverCleaning.InGame
         private Rigidbody _body;
         private DustField _dustField;
         private Camera _statusCamera;
-        private CameraFollow _cameraFollow;
         private bool _movementFrozen;
 
         /// <summary>서버 확정이 도착하기 전까지의 로컬 예측. 없으면 확정이 오기까지
@@ -239,13 +238,14 @@ namespace OverCleaning.InGame
                 _body.linearVelocity = direction.normalized * speed;
 
             // 내 화면을 충격 세기에 비례해 잠깐 흔든다. 넉백은 내 기기에서만 일어나므로 내 카메라만 흔들린다.
-            if (IsOwner && _shakeScale > 0f)
-            {
-                if (_cameraFollow == null && Camera.main != null)
-                    _cameraFollow = Camera.main.GetComponent<CameraFollow>();
-                if (_cameraFollow != null)
-                    _cameraFollow.Shake(Mathf.Clamp(speed * _shakeScale, MinShake, MaxShake), _shakeDuration);
-            }
+            if (!IsOwner || _shakeScale <= 0f || _shakeDuration <= 0f)
+                return;
+            Camera camera = Camera.main;
+            if (camera == null)
+                return;
+            if (!camera.TryGetComponent(out CameraShake shake))
+                shake = camera.gameObject.AddComponent<CameraShake>();
+            shake.Shake(Mathf.Clamp(speed * _shakeScale, MinShake, MaxShake), _shakeDuration);
         }
 
         /// <summary>
@@ -258,7 +258,7 @@ namespace OverCleaning.InGame
             if (_furDustCount <= 0)
                 return;
             if (_dustField == null)
-                _dustField = FindFirstObjectByType<DustField>();
+                _dustField = FindAnyObjectByType<DustField>();
             if (_dustField == null)
                 return;
 

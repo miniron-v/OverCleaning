@@ -124,9 +124,9 @@ namespace OverCleaning.InGame
             // 그 방향을 따르고, 아니면 물건이 놓인 쪽을 본다. 장착한 물건이 몸 중심에 붙어
             // 방향을 알 수 없을 때만 이동 방향을 그대로 쓴다.
             Vector3 direction = Vector3.zero;
-            Transform lifted = IsSpawned ? CoopCarriable.FindLiftedBy(OwnerClientId) : null;
+            CoopCarriable lifted = IsSpawned ? CoopCarriable.FindLiftedBy(OwnerClientId) : null;
             if (lifted != null)
-                direction = lifted.position - transform.position;
+                direction = lifted.transform.position - transform.position;
             CarriableItem heldItem = direction.sqrMagnitude < 0.000001f
                 ? GetComponentInChildren<CarriableItem>()
                 : null;

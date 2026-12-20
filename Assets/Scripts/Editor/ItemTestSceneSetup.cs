@@ -1,8 +1,6 @@
 using System.Collections.Generic;
-using System.Reflection;
 using OverCleaning.InGame;
 using TMPro;
-using Unity.Netcode;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -13,14 +11,13 @@ namespace OverCleaning.EditorTools
     /// <summary>
     /// 아이템 테스트 씬(ItemTest)을 만든다. ObjectTest를 복사해 자동 호스트·스포너·
     /// 청소기 같은 뼈대를 물려받고, 구역 다섯 칸(청소기/물걸레/창문닦이/빗자루/소파)을
-    /// 깔아 도구와 청소 대상을 구역마다 놓는다. 도구와 소파는 스테이지 씬에서 복사해
+    /// 깔아 도구와 청소 대상을 구역마다 놓는다. 도구와 소파는 공통 프리팹을 배치해
     /// 실제 게임과 같은 설정을 쓴다. 키 셔플이 없는 씬이라 기본 WASD/E로 움직인다.
     /// 마지막에 빌드 목록에서 ObjectTest를 ItemTest로 바꾸고 ObjectTest를 지운다.
     /// </summary>
     public static class ItemTestSceneSetup
     {
         private const string SourceScenePath = "Assets/Scenes/ObjectTest.unity";
-        private const string StageScenePath = "Assets/Scenes/DustCleaningTest.unity";
         private const string ScenePath = "Assets/Scenes/ItemTest.unity";
         private const string MaterialFolder = "Assets/Materials/ItemTest";
         private const string FontPath = "Assets/Fonts/NanumGothic SDF.asset";
@@ -28,8 +25,6 @@ namespace OverCleaning.EditorTools
         private const float ZoneWidth = 8f;
         private const float ZoneDepth = 12f;
         private const int ZoneCount = 5;
-
-        private static readonly Collider[] OverlapBuffer = new Collider[16];
 
         [MenuItem("Tools/OverCleaning/ItemTest 씬 만들기")]
         public static void Run()
@@ -63,22 +58,22 @@ namespace OverCleaning.EditorTools
                 northWall = north != null ? north.transform : null;
             }
 
-            GrimeField grimeField = Object.FindFirstObjectByType<GrimeField>();
+            GrimeField grimeField = Object.FindAnyObjectByType<GrimeField>();
             if (grimeField == null)
             {
                 var spots = new List<GrimeSpot>();
                 CreateWindowsWithStains(northWall, spots);
                 CreateFloorStains(zoneFloors[1], spots);
-                grimeField = CreateField<GrimeField>("Grime Field", "_spots", spots.ToArray());
+                grimeField = CleaningPrefabs.CreateGrimeField(spots.ToArray());
             }
 
             // 청소기를 들고 좁은 틈·넓은 곳 통과를 시험하는 구역. 이미 있으면 그대로 둔다.
             BuildGapTestArea();
 
-            DustField dustField = Object.FindFirstObjectByType<DustField>();
-            CopyStageObjects(scene, grimeField, dustField);
+            DustField dustField = Object.FindAnyObjectByType<DustField>();
+            PlaceTools(grimeField, dustField);
 
-            RefreshNetworkObjectHashes();
+            CleaningPrefabs.RefreshNetworkObjectHashes();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
 
@@ -264,15 +259,15 @@ namespace OverCleaning.EditorTools
             }
 
             // 1구역: 청소기와 쓰레기통은 ObjectTest 것을 자리만 옮겨 쓴다.
-            Vacuum vacuum = Object.FindFirstObjectByType<Vacuum>();
+            Vacuum vacuum = Object.FindAnyObjectByType<Vacuum>();
             if (vacuum != null)
                 vacuum.transform.SetPositionAndRotation(new Vector3(3f, 0f, 6f), Quaternion.identity);
-            TrashCan trashCan = Object.FindFirstObjectByType<TrashCan>();
+            TrashCan trashCan = Object.FindAnyObjectByType<TrashCan>();
             if (trashCan != null)
                 trashCan.transform.position = new Vector3(6f, trashCan.transform.position.y, 9f);
 
             // 먼지는 1구역(청소기)과 4구역(빗자루)에 깔린다. 빗자루도 같은 먼지를 치운다.
-            DustField dustField = Object.FindFirstObjectByType<DustField>();
+            DustField dustField = Object.FindAnyObjectByType<DustField>();
             if (dustField != null)
             {
                 var serialized = new SerializedObject(dustField);
@@ -291,73 +286,30 @@ namespace OverCleaning.EditorTools
                 mainCamera.gameObject.AddComponent<CameraFollow>();
         }
 
-        // ---------- 스테이지에서 도구와 소파 복사 ----------
-
-        private static void CopyStageObjects(Scene scene, GrimeField grimeField, DustField dustField)
+        private static void PlaceTools(GrimeField grimeField, DustField dustField)
         {
-            Scene stage = EditorSceneManager.OpenScene(StageScenePath, OpenSceneMode.Additive);
+            GameObject mop = Place("Mop", new Vector3(12f, 0f, 6f));
+            GameObject wiper = Place("Window Wiper", new Vector3(20f, 0f, 6f));
+            GameObject broom = Place("Broom", new Vector3(28f, 0f, 6f));
+            Place("Sofa", new Vector3(36f, 0f, 7f));
+            CleaningPrefabs.SetReference(mop.GetComponent<Wiper>(), "_grimeField", grimeField);
+            CleaningPrefabs.SetReference(wiper.GetComponent<Wiper>(), "_grimeField", grimeField);
+            CleaningPrefabs.SetReference(broom.GetComponent<Broom>(), "_dustField", dustField);
 
-            CopyFromStage(stage, scene, "Mop", new Vector3(12f, 0f, 6f),
-                copy => Rewire(copy.GetComponent<Wiper>(), "_grimeField", grimeField));
-            CopyFromStage(stage, scene, "Window Wiper", new Vector3(20f, 0f, 6f),
-                copy => Rewire(copy.GetComponent<Wiper>(), "_grimeField", grimeField));
-            CopyFromStage(stage, scene, "Broom", new Vector3(28f, 0f, 6f),
-                copy => Rewire(copy.GetComponent<Broom>(), "_dustField", dustField));
-            CopyFromStage(stage, scene, "Sofa", new Vector3(36f, 0f, 7f), null);
-
-            // 예전 단일 뭉치는 1번으로 이름을 바꿔 소급한다.
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                if (root.name == "Dust Clump")
-                    root.name = "Dust Clump 1";
-            }
-
-            // 뭉친 먼지들은 빗자루 구역에 둔다. 이 씬의 쓰레기통으로 쏟도록 다시 잇는다.
-            for (int index = 0; index < 4; index++)
-            {
-                CopyFromStage(stage, scene, $"Dust Clump {index + 1}",
-                    new Vector3(29f + index * 0.8f, 0f, 7.5f),
-                    copy =>
-                    {
-                        Rewire(copy.GetComponent<DustClump>(), "_trashCan", FindInScene<TrashCan>(scene));
-                        Rewire(copy.GetComponent<DustClump>(), "_dustField", FindInScene<DustField>(scene));
-                    });
-            }
-
-            // 빗자루와 뭉치들을 잇는다. 스테이지 씬이 함께 열려 있으므로 이 씬의 것만 찾는다.
-            Broom broom = FindInScene<Broom>(scene);
-            if (broom != null)
-            {
-                var clumps = new List<DustClump>();
-                foreach (GameObject root in scene.GetRootGameObjects())
-                {
-                    DustClump clump = root.GetComponentInChildren<DustClump>(true);
-                    if (clump != null)
-                        clumps.Add(clump);
-                }
-
-                var serialized = new SerializedObject(broom);
-                SerializedProperty array = serialized.FindProperty("_dustClumps");
-                array.arraySize = clumps.Count;
-                for (int index = 0; index < clumps.Count; index++)
-                    array.GetArrayElementAtIndex(index).objectReferenceValue = clumps[index];
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-            }
-
-            EditorSceneManager.CloseScene(stage, true);
+            TrashCan trashCan = Object.FindAnyObjectByType<TrashCan>();
+            DustClump[] clumps = CleaningPrefabs.EnsureDustClumps(new Vector3(29f, 0f, 7.5f), trashCan, dustField);
+            CleaningPrefabs.SetReferences(broom.GetComponent<Broom>(), "_dustClumps", clumps);
         }
 
-        /// <summary>이 씬 안에서만 찾는다. 추가로 열린 다른 씬의 것을 집지 않는다.</summary>
-        private static T FindInScene<T>(Scene scene) where T : Component
+        private static GameObject Place(string name, Vector3 position)
         {
-            foreach (GameObject root in scene.GetRootGameObjects())
-            {
-                T found = root.GetComponentInChildren<T>(true);
-                if (found != null)
-                    return found;
-            }
+            GameObject existing = GameObject.Find(name);
+            if (existing != null)
+                return existing;
 
-            return null;
+            GameObject item = CleaningPrefabs.Create(name);
+            item.transform.position = position;
+            return item;
         }
 
         /// <summary>이미 깔려 있는 구역 바닥들을 이름으로 되찾는다.</summary>
@@ -373,56 +325,11 @@ namespace OverCleaning.EditorTools
             return floors;
         }
 
-        private static void CopyFromStage(Scene stage, Scene destination, string name,
-            Vector3 position, System.Action<GameObject> configure)
-        {
-            // 이미 있는지는 이 씬의 루트만 본다. GameObject.Find는 추가로 열어 둔
-            // 스테이지 씬의 원본까지 찾아 "이미 있다"고 오판한다.
-            foreach (GameObject root in destination.GetRootGameObjects())
-            {
-                if (root.name == name)
-                    return;
-            }
-
-            GameObject source = null;
-            foreach (GameObject root in stage.GetRootGameObjects())
-            {
-                if (root.name == name)
-                {
-                    source = root;
-                    break;
-                }
-            }
-            if (source == null)
-            {
-                Debug.LogWarning($"스테이지 씬에서 '{name}'을 찾지 못했습니다.");
-                return;
-            }
-
-            GameObject copy = Object.Instantiate(source);
-            copy.name = name;
-            SceneManager.MoveGameObjectToScene(copy, destination);
-            float height = source.transform.position.y;
-            copy.transform.position = new Vector3(position.x, height, position.z);
-            copy.transform.rotation = Quaternion.identity;
-            configure?.Invoke(copy);
-        }
-
-        private static void Rewire(Component component, string property, Object value)
-        {
-            if (component == null)
-                return;
-            var serialized = new SerializedObject(component);
-            serialized.FindProperty(property).objectReferenceValue = value;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
         // ---------- 얼룩과 쓰레기 ----------
 
         private static void CreateWindowsWithStains(Transform northWall, List<GrimeSpot> spots)
         {
             Material pane = LoadCleaningMaterial("WindowPane");
-            Material stainMaterial = LoadCleaningMaterial("WindowStain");
 
             // 3구역(창문닦이) 북쪽 벽에 창문 두 개를 붙인다.
             float[] windowCenters = { 18.5f, 21.5f };
@@ -441,16 +348,13 @@ namespace OverCleaning.EditorTools
                 paneQuad.GetComponent<Renderer>().sharedMaterial = pane;
                 paneQuad.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
-                CreateStainQuad(window.transform, new Vector3(-0.45f, 0.2f, -0.03f), 0.5f,
-                    GrimeKind.Window, stainMaterial, spots);
-                CreateStainQuad(window.transform, new Vector3(0.4f, -0.25f, -0.03f), 0.42f,
-                    GrimeKind.Window, stainMaterial, spots);
+                spots.Add(CleaningPrefabs.CreateWindowStain(window.transform, new Vector3(-0.45f, 0.2f, -0.03f), 0.5f));
+                spots.Add(CleaningPrefabs.CreateWindowStain(window.transform, new Vector3(0.4f, -0.25f, -0.03f), 0.42f));
             }
         }
 
         private static void CreateFloorStains(BoxCollider floor, List<GrimeSpot> spots)
         {
-            Material stainMaterial = LoadCleaningMaterial("FloorStain");
             var parent = new GameObject("Floor Stains");
             // Collider.bounds는 물리 갱신 전(batchmode의 갓 만든 바닥)에는 0이라 쓰지 않는다.
             Vector3 center = FloorCenter(floor, out float floorTop);
@@ -458,51 +362,12 @@ namespace OverCleaning.EditorTools
             Vector2[] offsets = { new Vector2(-2f, 2f), new Vector2(1.5f, 3f), new Vector2(-1f, -2f), new Vector2(2f, -0.5f) };
             for (int index = 0; index < offsets.Length; index++)
             {
-                var stain = new GameObject($"Floor Stain {index + 1}");
-                stain.transform.SetParent(parent.transform);
-                stain.transform.position = new Vector3(
+                Transform stain = CleaningPrefabs.CreateFloorStain(parent.transform, index + 1);
+                stain.position = new Vector3(
                     center.x + offsets[index].x, floorTop + 0.012f, center.z + offsets[index].y);
-                stain.transform.rotation = Quaternion.Euler(90f, index * 70f, 0f);
-                CreateStainQuad(stain.transform, Vector3.zero, 0.7f, GrimeKind.Floor, stainMaterial, spots);
+                stain.rotation = Quaternion.Euler(90f, index * 70f, 0f);
+                spots.Add(stain.GetComponentInChildren<GrimeSpot>());
             }
-        }
-
-        private static void CreateStainQuad(Transform parent, Vector3 localPosition, float size,
-            GrimeKind kind, Material material, List<GrimeSpot> spots)
-        {
-            GameObject quad = GameObject.CreatePrimitive(PrimitiveType.Quad);
-            quad.name = kind == GrimeKind.Window ? "Window Stain" : "Stain";
-            Object.DestroyImmediate(quad.GetComponent<Collider>());
-            quad.transform.SetParent(parent, false);
-            quad.transform.localPosition = localPosition;
-            quad.transform.localScale = new Vector3(size, size, 1f);
-            quad.GetComponent<Renderer>().sharedMaterial = material;
-            // 투명 쿼드의 그림자는 네모난 판으로 드리워 떠 보인다. 끈다.
-            quad.GetComponent<Renderer>().shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-
-            var spot = quad.AddComponent<GrimeSpot>();
-            var serialized = new SerializedObject(spot);
-            serialized.FindProperty("_kind").enumValueIndex = (int)kind;
-            serialized.FindProperty("_renderer").objectReferenceValue = quad.GetComponent<Renderer>();
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            spots.Add(spot);
-        }
-
-        // ---------- 공통 도우미 ----------
-
-        private static T CreateField<T>(string name, string arrayProperty, Object[] entries)
-            where T : NetworkBehaviour
-        {
-            var root = new GameObject(name);
-            root.AddComponent<NetworkObject>();
-            T field = root.AddComponent<T>();
-            var serialized = new SerializedObject(field);
-            SerializedProperty array = serialized.FindProperty(arrayProperty);
-            array.arraySize = entries.Length;
-            for (int index = 0; index < entries.Length; index++)
-                array.GetArrayElementAtIndex(index).objectReferenceValue = entries[index];
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-            return field;
         }
 
         /// <summary>바닥 큐브의 중심과 윗면 높이를 Transform에서 계산한다.</summary>
@@ -534,19 +399,6 @@ namespace OverCleaning.EditorTools
             material.SetColor("_BaseColor", color);
             AssetDatabase.CreateAsset(material, path);
             return material;
-        }
-
-        /// <summary>다른 씬에서 복사해 온 NetworkObject가 원본의 해시를 들고 저장되지 않게 갱신한다.</summary>
-        private static void RefreshNetworkObjectHashes()
-        {
-            MethodInfo onValidate = typeof(NetworkObject).GetMethod(
-                "OnValidate", BindingFlags.Instance | BindingFlags.NonPublic);
-            foreach (NetworkObject networkObject in
-                Object.FindObjectsByType<NetworkObject>(FindObjectsSortMode.None))
-            {
-                onValidate?.Invoke(networkObject, null);
-                EditorUtility.SetDirty(networkObject);
-            }
         }
 
         private static void ReplaceInBuildSettings()
