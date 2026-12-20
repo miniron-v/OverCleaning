@@ -431,7 +431,7 @@ namespace OverCleaning.InGame
         /// <summary>들고 있던 사람이 나가면 그 자리에 놓아둔다. 아니면 아무도 들 수 없게 된다.</summary>
         private void OnClientDisconnected(ulong clientId)
         {
-            if (_holderClientId.Value == clientId)
+            if (this != null && IsSpawned && _holderClientId.Value == clientId)
                 ServerRelease(transform.position);
         }
 
