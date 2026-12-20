@@ -27,10 +27,10 @@ namespace OverCleaning.InGame
 
         [Tooltip("한 판의 제한시간(초).")]
         [Min(10f)] [SerializeField] private float _roundDuration = 180f;
-        [Tooltip("시작 전 카운트다운(초). 다 세기 전에는 아무도 움직이지 못한다.")]
-        [Min(1f)] [SerializeField] private float _countdownDuration = 3f;
-        [Tooltip("카운트다운 숫자 그림. 0번째가 1이다. 모자란 숫자는 글자로 센다.")]
-        [SerializeField] private Texture2D[] _countdownImages = new Texture2D[0];
+        [Tooltip("시작 전 바뀐 키를 보여 주는 시간(초). 끝나기 전에는 아무도 움직이지 못한다. 마지막 1초는 바뀐 키를 보여 준다.")]
+        [Min(2.5f)] [SerializeField] private float _countdownDuration = 4f;
+        [Tooltip("바뀐 키를 보여 줄 때 쓰는 글자 없는 키캡 그림.")]
+        [SerializeField] private Texture2D _keycapImage;
         [Tooltip("확인을 누르지 않아도 대기방으로 돌아가는 시간(초). 자리 비운 사람을 위한 보조다.")]
         [Min(1f)] [SerializeField] private float _resultDuration = 20f;
         [Tooltip("시간이 다했을 때 결과 대신 '체크인!'만 보여 주는 시간(초).")]
@@ -306,28 +306,35 @@ namespace OverCleaning.InGame
             _reviewCard.Show(nickname, portrait, _reviewStars.Value, _reviewComment.Value.ToString());
         }
 
-        /// <summary>
-        /// 시작 전 남은 숫자를 화면 가운데에 크게 센다. 그림이 있으면 그림으로,
-        /// 초가 바뀐 직후 크게 나타나 줄어드는 맛을 준다.
-        /// </summary>
+        /// <summary>시작 전 화면 가운데에 키캡을 돌려 이번 판의 바뀐 이동 키를 보여 준다.</summary>
         private void DrawCountdown()
         {
-            int count = Mathf.Max(1, Mathf.CeilToInt((float)RemainingSeconds));
-            Texture2D image = count - 1 < _countdownImages.Length ? _countdownImages[count - 1] : null;
-            if (image == null)
+            float elapsed = _countdownDuration - (float)RemainingSeconds;
+            KeyReveal.Draw(_keycapImage, elapsed, _countdownDuration, LocalMoveKeys());
+        }
+
+        /// <summary>
+        /// 이 기기 플레이어의 지금 이동 키. 위, 왼, 아래, 오른 순이다. 키는 플레이어마다 따로 섞이므로
+        /// 자기 PlayerInput에서 읽는다. 아직 플레이어가 없으면 null이다.
+        /// </summary>
+        private string[] LocalMoveKeys()
+        {
+            NetworkObject player = NetworkManager.LocalClient?.PlayerObject;
+            if (player == null || !player.TryGetComponent(out PlayerInput playerInput)
+                || playerInput.currentActionMap == null)
+                return null;
+
+            string[] actionNames = { "MoveUp", "MoveLeft", "MoveDown", "MoveRight" };
+            var keys = new string[actionNames.Length];
+            for (int index = 0; index < actionNames.Length; index++)
             {
-                GUI.Label(new Rect(0f, HudStyle.VirtualScreen.y * 0.5f - 80f, HudStyle.VirtualScreen.x, 160f),
-                    $"<size=96><b>{count}</b></size>",
-                    new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, richText = true });
-                return;
+                InputAction action = playerInput.currentActionMap.FindAction(actionNames[index]);
+                if (action == null || action.bindings.Count == 0)
+                    return null;
+                keys[index] = action.GetBindingDisplayString(0);
             }
 
-            // 초가 넘어가는 순간 1.3배로 나타나 제 크기로 줄어든다.
-            float withinSecond = 1f - ((float)RemainingSeconds - (count - 1));
-            float size = 220f * Mathf.Lerp(1.3f, 1f, Mathf.Clamp01(withinSecond * 4f));
-            GUI.DrawTexture(
-                new Rect((HudStyle.VirtualScreen.x - size) * 0.5f, (HudStyle.VirtualScreen.y - size) * 0.5f, size, size),
-                image, ScaleMode.ScaleToFit, true);
+            return keys;
         }
 
         /// <summary>시간 막대 아래에 적을 남은 청소 대상들.</summary>
