@@ -1,7 +1,6 @@
 using OverCleaning.InGame;
 using OverCleaning.Network;
 using Unity.Netcode;
-using Unity.Netcode.Components;
 using Unity.Netcode.Transports.UTP;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -77,81 +76,28 @@ namespace OverCleaning.EditorTools
 
         private static DustField BuildDustField(Collider floorCollider)
         {
-            GameObject fieldObject = new GameObject("Dust Field", typeof(NetworkObject), typeof(DustField));
-            DustField dustField = fieldObject.GetComponent<DustField>();
-
-            SerializedObject serialized = new SerializedObject(dustField);
-            SerializedProperty floors = serialized.FindProperty("_floors");
-            floors.arraySize = 1;
-            floors.GetArrayElementAtIndex(0).objectReferenceValue = floorCollider;
-            serialized.FindProperty("_dustMaterial").objectReferenceValue =
-                AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Dust.mat");
-            SerializedProperty textures = serialized.FindProperty("_dustTextures");
-            string[] texturePaths =
-            {
-                "Assets/Textures/Dust/DustGrain.png",
-                "Assets/Textures/Dust/DustLint.png",
-                "Assets/Textures/Dust/DustSoft.png",
-            };
-            textures.arraySize = texturePaths.Length;
-            for (int index = 0; index < texturePaths.Length; index++)
-                textures.GetArrayElementAtIndex(index).objectReferenceValue =
-                    AssetDatabase.LoadAssetAtPath<Texture2D>(texturePaths[index]);
+            DustField field = CleaningPrefabs.Create("Dust Field").GetComponent<DustField>();
+            CleaningPrefabs.SetReferences(field, "_floors", new Object[] { floorCollider });
+            var serialized = new SerializedObject(field);
             serialized.FindProperty("_dustCount").intValue = 150;
             serialized.ApplyModifiedPropertiesWithoutUndo();
-            return dustField;
+            return field;
         }
 
         private static TrashCan BuildTrashCan(DustField dustField)
         {
-            GameObject binObject = new GameObject("Trash Can");
-            binObject.transform.position = new Vector3(-6f, 0f, -5f);
-            BoxCollider collider = binObject.AddComponent<BoxCollider>();
-            collider.size = new Vector3(1.1f, 1.3f, 1.1f);
-            collider.center = new Vector3(0f, 0.65f, 0f);
-            AddCarriableNetworking(binObject);
-
-            TrashCan trashCan = binObject.AddComponent<TrashCan>();
-            SerializedObject serialized = new SerializedObject(trashCan);
-            serialized.FindProperty("_carryMode").enumValueIndex = (int)CarriableItem.CarryMode.Carry;
-            serialized.FindProperty("_carrySpeedMultiplier").floatValue = 0.7f;
-            serialized.FindProperty("_pickUpRange").floatValue = 0.8f;
-            serialized.FindProperty("_dustField").objectReferenceValue = dustField;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-
-            LivingRoomBuilder.RestyleTrashCan();
+            TrashCan trashCan = CleaningPrefabs.Create("Trash Can").GetComponent<TrashCan>();
+            trashCan.transform.position = new Vector3(-6f, 0f, -5f);
+            CleaningPrefabs.SetReference(trashCan, "_dustField", dustField);
             return trashCan;
         }
 
         private static void BuildVacuum(DustField dustField, TrashCan trashCan)
         {
-            GameObject vacuumObject = new GameObject("Vacuum");
-            vacuumObject.transform.position = new Vector3(2f, 0f, -4f);
-            vacuumObject.AddComponent<BoxCollider>();
-            AddCarriableNetworking(vacuumObject);
-
-            Vacuum vacuum = vacuumObject.AddComponent<Vacuum>();
-            SerializedObject serialized = new SerializedObject(vacuum);
-            serialized.FindProperty("_dustField").objectReferenceValue = dustField;
-            serialized.FindProperty("_trashCan").objectReferenceValue = trashCan;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-
-            // 겉모습을 그리면서 노즐 Renderer 연결까지 맞춰 준다.
-            LivingRoomBuilder.RestyleVacuum(vacuum);
-        }
-
-        /// <summary>들고 나르기에 필요한 네트워크 부품. 본 씬의 청소기와 같은 설정이다.</summary>
-        private static void AddCarriableNetworking(GameObject item)
-        {
-            NetworkObject networkObject = item.AddComponent<NetworkObject>();
-            networkObject.AutoObjectParentSync = true;
-
-            NetworkTransform transformSync = item.AddComponent<NetworkTransform>();
-            transformSync.AuthorityMode = NetworkTransform.AuthorityModes.Owner;
-            transformSync.InLocalSpace = true;
-            transformSync.SyncScaleX = false;
-            transformSync.SyncScaleY = false;
-            transformSync.SyncScaleZ = false;
+            Vacuum vacuum = CleaningPrefabs.Create("Vacuum").GetComponent<Vacuum>();
+            vacuum.transform.position = new Vector3(2f, 0f, -4f);
+            CleaningPrefabs.SetReference(vacuum, "_dustField", dustField);
+            CleaningPrefabs.SetReference(vacuum, "_trashCan", trashCan);
         }
 
         private static void BuildNetworkManager()

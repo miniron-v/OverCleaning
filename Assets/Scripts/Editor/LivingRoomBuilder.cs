@@ -1,6 +1,3 @@
-using OverCleaning.InGame;
-using Unity.Netcode;
-using Unity.Netcode.Components;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -48,10 +45,6 @@ namespace OverCleaning.EditorTools
             BuildStudyCorner(root);
             BuildDiningRoom(root);
             BuildCorridor(root);
-            foreach (Vacuum vacuum in Object.FindObjectsByType<Vacuum>())
-                RestyleVacuum(vacuum);
-            RestyleTrashCan();
-
             EditorSceneManager.MarkSceneDirty(root.gameObject.scene);
             Selection.activeGameObject = root.gameObject;
             Debug.Log("거실 가구를 만들었습니다. 씬을 저장하세요.");
@@ -219,57 +212,6 @@ namespace OverCleaning.EditorTools
             AssignMaterial("Partition Right", sage);
         }
 
-        /// <summary>짧은 직립형 청소기의 흡입구와 상태 표시등을 모델에 맞춘다.</summary>
-        internal static void RestyleVacuum(Vacuum vacuum)
-        {
-            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/CompactVacuum.prefab");
-            ClearVisualChildren(vacuum.transform);
-            GameObject model = (GameObject)PrefabUtility.InstantiatePrefab(prefab, vacuum.transform);
-            BoxCollider collider = vacuum.GetComponent<BoxCollider>();
-            collider.center = new Vector3(0f, 0.55f, 0.49f);
-            collider.size = new Vector3(0.54f, 1.06f, 0.52f);
-
-            SerializedObject serialized = new SerializedObject(vacuum);
-            serialized.FindProperty("_suctionPoint").objectReferenceValue = model.transform.Find("Suction Point");
-            serialized.FindProperty("_nozzleRenderer").objectReferenceValue =
-                model.transform.Find("Nozzle Light").GetComponent<Renderer>();
-            serialized.ApplyModifiedPropertiesWithoutUndo();
-        }
-
-        /// <summary>쓰레기통을 페달 달린 원통으로 다시 그린다. Collider는 그대로 둔다.</summary>
-        internal static void RestyleTrashCan()
-        {
-            GameObject binObject = GameObject.Find("Trash Can");
-            if (binObject == null)
-                return;
-            ClearVisualChildren(binObject.transform);
-
-            Material green = GetMaterial("Bin Green", new Color(0.37f, 0.45f, 0.4f));
-            Material rim = GetMaterial("Bin Rim", new Color(0.26f, 0.32f, 0.28f));
-            Material dark = GetMaterial("Appliance Dark", new Color(0.2f, 0.21f, 0.23f));
-            Transform parent = binObject.transform;
-
-            Shape(parent, "Bin Body", PrimitiveType.Cylinder, new Vector3(0f, 0.6f, 0f),
-                new Vector3(1f, 0.6f, 1f), Quaternion.identity, green);
-            Shape(parent, "Bin Rim", PrimitiveType.Cylinder, new Vector3(0f, 1.22f, 0f),
-                new Vector3(1.08f, 0.05f, 1.08f), Quaternion.identity, rim);
-            Shape(parent, "Bin Opening", PrimitiveType.Cylinder, new Vector3(0f, 1.27f, 0f),
-                new Vector3(0.85f, 0.012f, 0.85f), Quaternion.identity, dark);
-            Shape(parent, "Bin Pedal", PrimitiveType.Cube, new Vector3(0f, 0.09f, 0.56f),
-                new Vector3(0.3f, 0.16f, 0.16f), Quaternion.identity, dark);
-            Shape(parent, "Bin Handle Left", PrimitiveType.Cube, new Vector3(-0.54f, 0.95f, 0f),
-                new Vector3(0.08f, 0.22f, 0.2f), Quaternion.identity, rim);
-            Shape(parent, "Bin Handle Right", PrimitiveType.Cube, new Vector3(0.54f, 0.95f, 0f),
-                new Vector3(0.08f, 0.22f, 0.2f), Quaternion.identity, rim);
-        }
-
-        /// <summary>겉모습을 다시 만들기 전에 기존 모델을 지운다.</summary>
-        private static void ClearVisualChildren(Transform parent)
-        {
-            for (int index = parent.childCount - 1; index >= 0; index--)
-                Object.DestroyImmediate(parent.GetChild(index).gameObject);
-        }
-
         /// <summary>장식 도형. 겉모습일 뿐이므로 Collider는 두지 않는다.</summary>
         private static GameObject Shape(Transform parent, string name, PrimitiveType type,
             Vector3 position, Vector3 scale, Quaternion rotation, Material material)
@@ -318,18 +260,16 @@ namespace OverCleaning.EditorTools
         /// <summary>가운데 방. 북쪽 벽에 소파를 붙이고 남쪽 문가 벽에 TV를 마주 보게 둔다.</summary>
         private static void BuildLivingRoom(Transform root)
         {
-            Material navy = GetMaterial("Sofa Navy", new Color(0.25f, 0.33f, 0.47f));
             Material walnut = GetMaterial("Walnut", new Color(0.42f, 0.29f, 0.2f));
             Material beige = GetMaterial("Rug Beige", new Color(0.85f, 0.8f, 0.72f));
-            Material yellow = GetMaterial("Cushion Yellow", new Color(0.91f, 0.76f, 0.35f));
-            Material coral = GetMaterial("Cushion Coral", new Color(0.85f, 0.48f, 0.42f));
             Material screen = GetMaterial("TV Screen", new Color(0.13f, 0.13f, 0.14f));
 
             Box(root, "Rug", new Vector3(0f, 0.005f, 3.2f), new Vector3(4.6f, 0.01f, 3.4f), beige, false);
 
             // 소파는 둘이 함께 들어 옮기는 물건이라 가구 장식과 따로, 지워지지 않는
             // 네트워크 오브젝트로 만든다.
-            BuildSofa(navy, yellow, coral);
+            if (GameObject.Find("Sofa") == null)
+                CleaningPrefabs.Create("Sofa").transform.position = new Vector3(0f, 0f, 5.3f);
 
             Box(root, "Coffee Table", new Vector3(0f, 0.2f, 3.2f), new Vector3(1.6f, 0.4f, 0.9f), walnut);
 
@@ -338,48 +278,6 @@ namespace OverCleaning.EditorTools
             Box(root, "TV", new Vector3(-2.2f, 1.1f, -0.55f), new Vector3(1.6f, 0.9f, 0.08f), screen, false);
 
             Plant(root, "Living Plant", new Vector3(3f, 0f, 5.5f));
-        }
-
-        /// <summary>
-        /// 둘이 함께 들어 옮기는 소파. 가구 장식과 달리 다시 실행해도 지워지지 않는
-        /// 네트워크 오브젝트로 두고 겉모습만 새로 그린다. 처음 만든 뒤 씬을 저장해야
-        /// 네트워크 식별자가 생겨 동기화된다.
-        /// </summary>
-        private static void BuildSofa(Material navy, Material yellow, Material coral)
-        {
-            GameObject sofa = GameObject.Find("Sofa");
-            if (sofa == null)
-            {
-                sofa = new GameObject("Sofa");
-                sofa.transform.position = new Vector3(0f, 0f, 5.3f);
-                BoxCollider collider = sofa.AddComponent<BoxCollider>();
-                collider.size = new Vector3(3.3f, 1f, 1.2f);
-                collider.center = new Vector3(0f, 0.5f, 0.1f);
-                sofa.AddComponent<NetworkObject>();
-
-                // 자리는 서버가 옮기므로 서버 권한 그대로 두고 크기만 보내지 않는다.
-                NetworkTransform transformSync = sofa.AddComponent<NetworkTransform>();
-                transformSync.SyncScaleX = false;
-                transformSync.SyncScaleY = false;
-                transformSync.SyncScaleZ = false;
-
-                sofa.AddComponent<CoopCarriable>();
-            }
-
-            ClearVisualChildren(sofa.transform);
-            Transform parent = sofa.transform;
-            Shape(parent, "Sofa Seat", PrimitiveType.Cube, new Vector3(0f, 0.25f, 0f),
-                new Vector3(3f, 0.5f, 1.1f), Quaternion.identity, navy);
-            Shape(parent, "Sofa Back", PrimitiveType.Cube, new Vector3(0f, 0.75f, 0.48f),
-                new Vector3(3f, 0.7f, 0.25f), Quaternion.identity, navy);
-            Shape(parent, "Sofa Arm Left", PrimitiveType.Cube, new Vector3(-1.65f, 0.55f, 0f),
-                new Vector3(0.3f, 0.6f, 1.1f), Quaternion.identity, navy);
-            Shape(parent, "Sofa Arm Right", PrimitiveType.Cube, new Vector3(1.65f, 0.55f, 0f),
-                new Vector3(0.3f, 0.6f, 1.1f), Quaternion.identity, navy);
-            Shape(parent, "Cushion Left", PrimitiveType.Cube, new Vector3(-0.7f, 0.59f, 0.15f),
-                new Vector3(0.55f, 0.18f, 0.5f), Quaternion.identity, yellow);
-            Shape(parent, "Cushion Right", PrimitiveType.Cube, new Vector3(0.7f, 0.59f, 0.15f),
-                new Vector3(0.55f, 0.18f, 0.5f), Quaternion.identity, coral);
         }
 
         /// <summary>왼쪽 방. 책장과 안락의자, 스탠드 조명으로 서재 코너를 만든다.</summary>
