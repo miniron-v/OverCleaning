@@ -206,7 +206,6 @@ namespace OverCleaning.InGame
 
             // 재등록하여 놓은 Collider가 사람의 복합 Collider로 남지 않게 한다.
             _bodyCollider.enabled = false;
-            _bodyCollider.enabled = true;
             // 장착만 정해진 자리로 붙인다. 들기는 잡은 자리 그대로 들려 따라온다.
             if (HolderBody != null && _carryMode == CarryMode.Equip)
             {
@@ -226,8 +225,9 @@ namespace OverCleaning.InGame
                 _carryGrabOffset = inverseFacing * transform.localPosition;
                 _carryGrabYaw = (inverseFacing * transform.localRotation).eulerAngles.y;
             }
-            Physics.SyncTransforms();
+            _bodyCollider.enabled = true;
             OnCarryChanged();
+            Physics.SyncTransforms();
         }
 
         /// <summary>들리거나 내려놓인 직후에 불린다. 들린 상태에 따라 달라지는 것을 여기서 맞춘다.</summary>
@@ -406,15 +406,14 @@ namespace OverCleaning.InGame
         }
 
         /// <summary>
-        /// 서버가 물건을 바닥에 놓는다. 부모를 떼고 권한을 되찾아 최종 자리를 박으면
-        /// NGO가 모든 기기(늦게 들어온 사람 포함)에 같은 위치와 방향을 맞춰 준다.
+        /// 부모를 떼는 순간의 위치가 다른 기기로 전송된다. 충돌을 다시 켜기 전에 놓을 자리로 옮긴다.
         /// </summary>
         private void ServerRelease(Vector3 destination)
         {
             _holderClientId.Value = NoHolder;
+            transform.position = destination;
             NetworkObject.TryRemoveParent();
             NetworkObject.RemoveOwnership();
-            transform.position = destination;
             Physics.SyncTransforms();
         }
 
@@ -454,9 +453,9 @@ namespace OverCleaning.InGame
                 Vector3.Scale(_bodyCollider.size, transform.lossyScale) * 0.5f - Vector3.one * PlacementSkin,
                 Vector3.one * 0.001f);
             Quaternion rotation = transform.rotation;
-            Vector3 currentCenter = origin + rotation * Vector3.Scale(_bodyCollider.center, transform.lossyScale);
-            Vector3 displacement = destination - origin;
-            int count = Physics.OverlapBoxNonAlloc(currentCenter + displacement, halfExtents,
+            Vector3 centerOffset = rotation * Vector3.Scale(_bodyCollider.center, transform.lossyScale);
+            Vector3 destinationCenter = destination + centerOffset;
+            int count = Physics.OverlapBoxNonAlloc(destinationCenter, halfExtents,
                 _overlapBuffer, rotation, _obstacleLayers, QueryTriggerInteraction.Ignore);
             if (count == _overlapBuffer.Length)
                 return false;
@@ -467,7 +466,10 @@ namespace OverCleaning.InGame
                     return false;
             }
 
-            // 들거나 놓을 때 위치만 바꾸어 얇은 벽 반대편으로 통과하지 않도록 검사한다.
+            // 노즐처럼 앞쪽으로 치우친 충돌 상자도 벽 안에서 검사를 시작하지 않게 몸 중심에서 출발한다.
+            Vector3 currentCenter = origin + Vector3.up * centerOffset.y;
+            Vector3 displacement = destinationCenter - currentCenter;
+            displacement.y = 0f;
             if (displacement.sqrMagnitude < 0.000001f)
                 return true;
             count = Physics.BoxCastNonAlloc(currentCenter, halfExtents, displacement.normalized,

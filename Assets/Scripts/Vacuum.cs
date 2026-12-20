@@ -38,6 +38,7 @@ namespace OverCleaning.InGame
 
         private MaterialPropertyBlock _nozzleProperties;
         private Camera _statusCamera;
+        private CapsuleCollider _holderCollider;
 
         /// <summary>
         /// 흡입 연출이 끝나기를 기다리는 수량. 빨아들이는 사람의 기기에만 있다.
@@ -97,8 +98,28 @@ namespace OverCleaning.InGame
         protected override void OnCarryChanged()
         {
             // 들었을 때는 플레이어의 캡슐만 이동을 막고, 바닥에 놓으면 다시 고체가 된다.
+            if (IsHeld)
+            {
+                if (_holderCollider != null)
+                    Physics.IgnoreCollision(_bodyCollider, _holderCollider, false);
+                _holderCollider = HolderBody.GetComponent<CapsuleCollider>();
+            }
             _bodyCollider.enabled = !IsHeld;
             UpdateRunning();
+        }
+
+        private void FixedUpdate()
+        {
+            if (IsHeld || _holderCollider == null)
+                return;
+
+            // 놓을 자리가 없거나 동기화 중 몸과 겹쳤다면 놓은 사람만 빠져나갈 때까지 충돌을 미룬다.
+            Rigidbody body = _holderCollider.attachedRigidbody;
+            bool overlaps = Physics.ComputePenetration(_bodyCollider, transform.position, transform.rotation,
+                _holderCollider, body.position, body.rotation, out _, out _);
+            Physics.IgnoreCollision(_bodyCollider, _holderCollider, overlaps);
+            if (!overlaps)
+                _holderCollider = null;
         }
 
         private void LateUpdate()
