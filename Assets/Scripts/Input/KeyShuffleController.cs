@@ -87,7 +87,10 @@ namespace OverCleaning.Input
             if (_playerMovement == null)
                 _playerMovement = GetComponent<PlayerMovement>();
 
-            InputActionAsset asset = _playerInput.actions;
+            // PlayerInput은 같은 에셋을 쓰는 다른 플레이어가 없으면 원본 에셋을 그대로 쓴다.
+            // 원본에 셔플을 적으면 다음 씬의 플레이어가 섞인 배치를 기본 배치로 읽어 금지 규칙이 엉뚱한 기준으로 돈다.
+            InputActionAsset asset = Instantiate(_playerInput.actions);
+            _playerInput.actions = asset;
             _actionMap = asset.FindActionMap(_actionMapName, throwIfNotFound: true);
             InputActionMap slotMap = asset.FindActionMap(_slotMapName, throwIfNotFound: true);
 
