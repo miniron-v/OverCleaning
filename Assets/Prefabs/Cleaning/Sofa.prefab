@@ -601,11 +601,11 @@ MonoBehaviour:
   _requiredLifters: 2
   _holdRange: 2.2
   _liftHeight: 0.25
-  _followSharpness: 10
+  _followSharpness: 20
   _itemName: "\uC18C\uD30C"
   _partialTiltAngle: 7
   _carrySpeedMultiplier: 0.55
-  _tetherRadius: 0.8
+  _tetherRadius: 0.06
   _obstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295

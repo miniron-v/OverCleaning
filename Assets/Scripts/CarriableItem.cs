@@ -133,21 +133,7 @@ namespace OverCleaning.InGame
         /// </summary>
         public virtual bool CanInteract =>
             isActiveAndEnabled && !IsHeld && !IsLocalPlayerCarrying &&
-            !IsLocalPlayerCoopLifting && IsLocalPlayerInPickUpRange;
-
-        /// <summary>
-        /// 함께 들기(소파)를 잡은 손으로는 다른 물건을 집을 수 없다. 대상에서 빠지므로
-        /// 하이라이트도 켜지지 않는다.
-        /// </summary>
-        private static bool IsLocalPlayerCoopLifting
-        {
-            get
-            {
-                NetworkManager manager = NetworkManager.Singleton;
-                return manager != null && manager.IsListening &&
-                       CoopCarriable.FindLiftedBy(manager.LocalClientId) != null;
-            }
-        }
+            CoopCarriable.LocalLiftedItem == null && IsLocalPlayerInPickUpRange;
 
         private bool IsLocalPlayerInPickUpRange
         {
