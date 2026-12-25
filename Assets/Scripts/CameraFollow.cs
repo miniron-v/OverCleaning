@@ -81,6 +81,8 @@ namespace OverCleaning.InGame
         private float _fromFocusHeight;
         /// <summary>마지막으로 앉은 자리의 높이. 일어나는 동안에도 이 높이에서 바닥으로 천천히 내려온다.</summary>
         private float _seatHeight;
+        /// <summary>앉으면 머리가 서 있을 때보다 이만큼 낮아진다(m). Sit 클립이 골반을 내리는 만큼이다.</summary>
+        private const float SittingDrop = 0.2f;
         /// <summary>마지막으로 앉은 자리에서 캐릭터 얼굴을 마주 보는 방향. 어느 쪽을 향한 자리든 정면에서 본다.</summary>
         private float _seatFacingYaw;
         /// <summary>앉아서 보는 각도. x는 위아래(수평이 0), y는 앉은 방향에서 좌우로 돈 각도.</summary>
@@ -269,7 +271,7 @@ namespace OverCleaning.InGame
             if (isSeated && Target != null)
             {
                 Transform seat = _seatedChair.Seat;
-                _seatHeight = seat.position.y - Target.position.y;
+                _seatHeight = seat.position.y - SittingDrop - Target.position.y;
                 _seatFacingYaw = seat.eulerAngles.y + 180f;
             }
             _seatProgress = Mathf.MoveTowards(_seatProgress, 1f, Time.deltaTime / _seatDuration);
