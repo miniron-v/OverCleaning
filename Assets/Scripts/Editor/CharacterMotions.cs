@@ -23,7 +23,7 @@ namespace OverCleaning.EditorTools
     internal static class CharacterMotions
     {
         private const float IdleLength = 2.4f;
-        private const float RunLength = 0.42f;
+        private const float RunLength = 0.44f;
         private const float SleepLength = 4.2f;
 
         /// <summary>앉은 골반의 높이. 선 자세에서 내려온 거리다.</summary>
@@ -118,36 +118,41 @@ namespace OverCleaning.EditorTools
 
         /// <summary>
         /// 두 걸음. 0에서 왼발이, 반 바퀴에서 오른발이 앞에 닿는다(PlayerBodyMotion이 이때 연기를 낸다).
-        /// 디딘 뒤 몸이 눌리고, 밀어낸 뒤 떠오르며 늘어난다. 골반과 가슴은 서로 반대로 비튼다.
+        /// 지친 몸이라 조금만 뜬다. 구부정한 채 디딜 때 빨리 내려앉고 느리게 올라오며, 팔은 처져 있다.
+        /// 뛰는 내내 되풀이되므로 위아래 움직임이 크면 어지럽다. 머리가 오르내리는 폭을 0.14m 안으로 두되, 다 없애면 미끄러지는 것처럼 보인다.
         /// </summary>
         private static void Run(CharacterPose pose, float time)
         {
             float phase = time / RunLength * 2f * Mathf.PI;
             float stride = Mathf.Cos(phase);
-            float bounce = -Mathf.Cos(2f * phase - 0.6f * Mathf.PI);
-            pose.MoveHips(new Vector3(-0.015f * Wave(phase), -0.03f + 0.012f * bounce, 0f), 9f, 16f * stride, -5f * Wave(phase));
-            pose.Chest(9f - 4f * bounce, -34f * stride, 7f * Wave(phase));
-            pose.TurnHead(-13f + 6f * Mathf.Cos(2f * phase - 1.1f * Mathf.PI - 0.6f), 18f * stride, -5f * Wave(phase - 0.5f));
-            pose.Shrug(4f * bounce);
+            float bounce = RunBounce(phase);
+            pose.MoveHips(new Vector3(-0.015f * Wave(phase), -0.045f + 0.012f * bounce, 0f), 9f, 14f * stride, -5f * Wave(phase));
+            pose.Chest(15f - 3f * bounce, -27f * stride, 7f * Wave(phase));
+            pose.TurnHead(-15f - 3f * RunBounce(phase - 0.4f), 13f * stride, -5f * Wave(phase - 0.5f));
+            pose.Shrug(-5f + 2f * bounce);
             RunArm(pose, Left, -stride);
             RunArm(pose, Right, stride);
             RunFoot(pose, Left, phase);
             RunFoot(pose, Right, phase + Mathf.PI);
-            pose.Tail(phase - 0.6f, 20f, 8f, 9f);
-            pose.Tongue(phase, 10f, -18f, 14f);
-            pose.Body(0.1f * Mathf.Max(0f, bounce), 1f + 0.08f * bounce);
+            pose.Tail(phase - 0.6f, 14f, -2f, 5f);
+            pose.Tongue(phase, 8f, -10f, 8f);
+            pose.Body(0.04f * Mathf.Max(0f, bounce), 1f + 0.03f * bounce);
         }
 
+        /// <summary>걸음마다 한 번 오르내린다. 1은 가장 높을 때, -1은 디딘 뒤 가장 눌렸을 때다.</summary>
+        private static float RunBounce(float phase) =>
+            Keys(Mathf.Repeat(phase / Mathf.PI + 0.1f, 1f), 0f, 1f, 0.35f, -1f, 1f, 1f);
+
         private static void RunArm(CharacterPose pose, int side, float swing) =>
-            pose.Arm(side, 52f - 8f * Mathf.Abs(swing), 12f + 62f * swing, 62f + 22f * swing);
+            pose.Arm(side, 60f - 6f * Mathf.Abs(swing), 10f + 50f * swing, 46f + 18f * swing);
 
         /// <summary>반 바퀴는 땅을 뒤로 밀고, 반 바퀴는 뒤로 차올렸다가 앞으로 뻗는다.</summary>
         private static void RunFoot(CharacterPose pose, int side, float phase)
         {
             float cycle = Mathf.Repeat(phase / (2f * Mathf.PI), 1f);
             float forward = Keys(cycle, 0f, 0.15f, 0.25f, 0f, 0.5f, -0.19f, 0.68f, -0.13f, 0.9f, 0.17f, 1f, 0.15f);
-            float height = Keys(cycle, 0f, 0f, 0.4f, 0f, 0.5f, 0.03f, 0.68f, 0.17f, 0.88f, 0.08f, 1f, 0f);
-            float pitch = Keys(cycle, 0f, -18f, 0.12f, 0f, 0.35f, 8f, 0.52f, 55f, 0.68f, 60f, 0.9f, -25f, 1f, -18f);
+            float height = Keys(cycle, 0f, 0f, 0.4f, 0f, 0.5f, 0.03f, 0.68f, 0.14f, 0.88f, 0.06f, 1f, 0f);
+            float pitch = Keys(cycle, 0f, -18f, 0.12f, 0f, 0.35f, 8f, 0.52f, 50f, 0.68f, 54f, 0.9f, -20f, 1f, -18f);
             pose.PlantFoot(side, forward, height, pitch);
         }
 
