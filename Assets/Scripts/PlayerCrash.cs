@@ -9,7 +9,7 @@ namespace OverCleaning.InGame
     /// 몸에 붙어 있던 털먼지가 주변 바닥에 흩어진다. 달리는 차에 치이면 훨씬 멀리 튕겨난다.
     ///
     /// 부딪침은 각자 자기 캐릭터의 기기에서 재고, 한쪽이 보고하면 서버가 양쪽을 함께
-    /// 기절시킨다. 기절한 모습(머리 위 별)은 모든 기기에서 그려야 하므로 이 컴포넌트는
+    /// 기절시킨다. 기절한 모습(머리 위 별은 StunStars, 몸짓은 PlayerBodyMotion)은 모든 기기에서 그려야 하므로 이 컴포넌트는
     /// 자기 캐릭터가 아니어도 꺼지지 않고, 자기 것만 해야 하는 일은 안에서 가린다.
     /// </summary>
     public sealed class PlayerCrash : NetworkBehaviour
@@ -19,7 +19,7 @@ namespace OverCleaning.InGame
         [Tooltip("물웅덩이에 미끄러져 넘어졌을 때 못 움직이는 시간(초). 길수록 더 오래 주르륵 밀려난다.")]
         [Min(0.1f)] [SerializeField] private float _slipStunDuration = 1.4f;
         [Tooltip("부딪친 반대쪽으로 튕겨나는 속도.")]
-        [Min(0f)] [SerializeField] private float _knockbackSpeed = 5f;
+        [Min(0f)] [SerializeField] private float _knockbackSpeed = 3f;
 
         [Tooltip("물웅덩이에 들어선 속도에 이만큼 곱해 미끄러져 나간다. 클수록 더 멀리 날아간다.")]
         [Min(1f)] [SerializeField] private float _slipLaunchMultiplier = 2.2f;
@@ -30,7 +30,7 @@ namespace OverCleaning.InGame
 
         [Header("화면 흔들림")]
         [Tooltip("부딪치거나 미끄러질 때 내 화면을 흔드는 세기(튕겨나는 속도에 곱한다). 0이면 흔들지 않는다.")]
-        [Min(0f)] [SerializeField] private float _shakeScale = 0.06f;
+        [Min(0f)] [SerializeField] private float _shakeScale = 0.03f;
         [Tooltip("화면 흔들림이 잦아드는 시간(초).")]
         [Min(0f)] [SerializeField] private float _shakeDuration = 0.3f;
 
@@ -45,10 +45,10 @@ namespace OverCleaning.InGame
         private float _activeDamping = KnockbackDamping;
 
         /// <summary>
-        /// 차에 치이면 사람과 부딪칠 때보다 이만큼 빠르게, 그만큼 멀리 튕겨난다.
-        /// 5 × 4 = 20으로 차의 속도와 같은 빠르기로 튕겨나고, 20 ÷ 감쇠 4 = 약 5m로 차 길이(4.4m)보다 조금 더 날아간다.
+        /// 차에 치이면 튕겨나는 속도(m/s). 사람과 부딪칠 때보다 훨씬 빠르다.
+        /// 차의 속도와 같은 빠르기로 튕겨나고, 20 ÷ 감쇠 4 = 약 5m로 차 길이(4.4m)보다 조금 더 날아간다.
         /// </summary>
-        private const float CarKnockbackMultiplier = 4f;
+        private const float CarKnockbackSpeed = 20f;
         [Tooltip("부딪칠 때 주변에 흩어질 털먼지 수. 흩어진 먼지는 다시 빨아들여야 한다.")]
         [Min(0)] [SerializeField] private int _furDustCount = 10;
         [Min(0.1f)] [SerializeField] private float _furDustRadius = 1.5f;
@@ -59,16 +59,23 @@ namespace OverCleaning.InGame
         private PlayerMovement _playerMovement;
         private PlayerCharacter _character;
         private PlayerInteractor _interactor;
+        private PlayerBodyMotion _bodyMotion;
         private Rigidbody _body;
         private DustField _dustField;
-        private Camera _statusCamera;
         private bool _movementFrozen;
 
         /// <summary>서버 확정이 도착하기 전까지의 로컬 예측. 없으면 확정이 오기까지
         /// 몇 프레임 동안 이동 코드가 튕겨난 속도를 덮어써 버린다.</summary>
         private float _predictedStunEndTime;
 
+        /// <summary>납작하게 멈췄다가 튕겨날 속도와 그 시각. 멈춤 없이 튕겨나면 쓰지 않는다.</summary>
+        private Vector3 _pendingKnockback;
+        private float _knockbackStartTime;
+
         public bool IsStunned => IsSpawned && NetworkManager.ServerTime.Time < _stunnedUntil.Value;
+
+        /// <summary>튕겨나거나 미끄러져 제 뜻대로 움직이지 못하는지. 주인은 서버 확정 전의 예측도 포함한다.</summary>
+        public bool IsKnocked => IsMovementFrozen;
 
         private bool IsMovementFrozen => IsStunned || Time.time < _predictedStunEndTime;
 
@@ -77,6 +84,7 @@ namespace OverCleaning.InGame
             _playerMovement = GetComponent<PlayerMovement>();
             _character = GetComponent<PlayerCharacter>();
             _interactor = GetComponent<PlayerInteractor>();
+            _bodyMotion = GetComponent<PlayerBodyMotion>();
             _body = GetComponent<Rigidbody>();
         }
 
@@ -104,6 +112,16 @@ namespace OverCleaning.InGame
             if (!IsOwner || !_movementFrozen)
                 return;
 
+            // 부딪친 순간 잠깐 멈췄다가 튕겨난다.
+            if (_knockbackStartTime > 0f)
+            {
+                bool isPausing = Time.time < _knockbackStartTime;
+                _body.linearVelocity = isPausing ? Vector3.zero : _pendingKnockback;
+                if (!isPausing)
+                    _knockbackStartTime = 0f;
+                return;
+            }
+
             // 튕겨난 속도를 서서히 줄인다. 기절이 끝날 즈음이면 거의 멈춘다.
             float decay = Mathf.Exp(-_activeDamping * Time.fixedDeltaTime);
             Vector3 velocity = _body.linearVelocity;
@@ -121,7 +139,9 @@ namespace OverCleaning.InGame
 
             // 부딪친 반대쪽으로 튕겨난다. 서버 확정을 기다리지 않고 바로 몸이 반응해야
             // 부딪친 느낌이 난다.
-            ApplyKnockback(_body.position - collision.rigidbody.position, _knockbackSpeed, _stunDuration);
+            Vector3 direction = _body.position - collision.rigidbody.position;
+            ApplyKnockback(direction, _knockbackSpeed, _stunDuration, pause: PlayerBodyMotion.HitPause);
+            _bodyMotion.PlayCrash(direction);
 
             ReportCrashRpc(other);
         }
@@ -155,7 +175,7 @@ namespace OverCleaning.InGame
         /// </summary>
         internal void ServerApplyCarHit(Vector3 direction)
         {
-            ServerApplyCrash(direction, _knockbackSpeed * CarKnockbackMultiplier);
+            ServerApplyCrash(direction, CarKnockbackSpeed);
         }
 
         /// <summary>
@@ -173,8 +193,14 @@ namespace OverCleaning.InGame
             // 감쇠도 부딪침보다 작게 줘 빙판처럼 미끄러지다 벽이나 물건에 부딪쳐 멈춘다.
             float launchSpeed = Mathf.Max(slideVelocity.magnitude * _slipLaunchMultiplier, _slipMinLaunchSpeed);
             ApplyKnockback(slideVelocity, launchSpeed, _slipStunDuration, _slipDamping);
+            _bodyMotion.PlaySlip();
             ReportSlipRpc();
+            PlaySlipRpc();
         }
+
+        /// <summary>넘어지는 몸짓을 다른 화면에서도 그린다.</summary>
+        [Rpc(SendTo.NotMe)]
+        private void PlaySlipRpc() => _bodyMotion.PlaySlip();
 
         [Rpc(SendTo.Server)]
         private void ReportSlipRpc(RpcParams rpcParams = default)
@@ -210,7 +236,7 @@ namespace OverCleaning.InGame
 
             // 모든 기기에서 충돌 당시의 캐릭터로 먼지 모양과 리뷰용 출처를 정한다.
             int characterIndex = _character != null ? _character.SelectedIndex : -1;
-            SpillFurDustRpc(_body.position, Random.Range(1, int.MaxValue), characterIndex);
+            PlayCrashRpc(_body.position, knockbackDirection, Random.Range(1, int.MaxValue), characterIndex);
 
             // 제 기기에서 충돌을 못 잡은 쪽도 튕겨나도록 주인에게 알린다.
             KnockbackRpc(knockbackDirection, knockbackSpeed);
@@ -222,10 +248,13 @@ namespace OverCleaning.InGame
             // 제 기기에서 이미 예측으로 튕겨났으면 두 번 하지 않는다.
             if (Time.time < _predictedStunEndTime)
                 return;
-            ApplyKnockback(direction, speed, _stunDuration);
+            // 차는 멈추지 않고 달려오므로 치이면 바로 날아간다.
+            ApplyKnockback(direction, speed, _stunDuration,
+                pause: speed > _knockbackSpeed ? 0f : PlayerBodyMotion.HitPause);
         }
 
-        private void ApplyKnockback(Vector3 direction, float speed, float stunDuration, float damping = KnockbackDamping)
+        private void ApplyKnockback(Vector3 direction, float speed, float stunDuration, float damping = KnockbackDamping,
+            float pause = 0f)
         {
             _activeDamping = damping;
             _predictedStunEndTime = Time.time + stunDuration;
@@ -234,8 +263,10 @@ namespace OverCleaning.InGame
             UpdateMovementFrozen();
 
             direction.y = 0f;
-            if (direction.sqrMagnitude > 0.000001f)
-                _body.linearVelocity = direction.normalized * speed;
+            _pendingKnockback = direction.normalized * speed;
+            _knockbackStartTime = pause > 0f ? Time.time + pause : 0f;
+            if (pause <= 0f && direction.sqrMagnitude > 0.000001f)
+                _body.linearVelocity = _pendingKnockback;
 
             // 내 화면을 충격 세기에 비례해 잠깐 흔든다. 넉백은 내 기기에서만 일어나므로 내 카메라만 흔들린다.
             if (!IsOwner || _shakeScale <= 0f || _shakeDuration <= 0f)
@@ -249,12 +280,13 @@ namespace OverCleaning.InGame
         }
 
         /// <summary>
-        /// 털먼지는 모두의 바닥에 같은 자리로 흩어져야 한다. 시드로 맞춘다.
+        /// 부딪친 몸짓을 모든 화면에서 그리고 털먼지를 흩는다. 털먼지는 모두의 바닥에 같은 자리로 흩어져야 한다. 시드로 맞춘다.
         /// 출처는 "Fur:캐릭터 이름"이다. 리뷰가 누구 털이 남았는지 말할 때 쓴다.
         /// </summary>
         [Rpc(SendTo.Everyone)]
-        private void SpillFurDustRpc(Vector3 center, int seed, int characterIndex)
+        private void PlayCrashRpc(Vector3 center, Vector3 direction, int seed, int characterIndex)
         {
+            _bodyMotion.PlayCrash(direction);
             if (_furDustCount <= 0)
                 return;
             if (_dustField == null)
@@ -270,33 +302,6 @@ namespace OverCleaning.InGame
                 origin = $"Fur:{_character.GetName(characterIndex)}";
             }
             _dustField.SpillDust(center, _furDustRadius, _furDustCount, seed, texture, origin);
-        }
-
-        private void OnGUI()
-        {
-            if (!IsStunned || OverCleaning.Lobby.HotelFloorCulling.IsHidden(transform.position))
-                return;
-            if (_statusCamera == null)
-                _statusCamera = Camera.main;
-            if (_statusCamera == null)
-                return;
-
-            Vector3 screenPosition = _statusCamera.WorldToScreenPoint(transform.position + Vector3.up * 2.2f);
-            if (screenPosition.z <= 0f)
-                return;
-
-            // 머리 위에서 별이 빙글빙글 돈다.
-            float uiScale = HudStyle.UiScale;
-            Matrix4x4 previousMatrix = HudStyle.BeginScaled();
-            float spin = (float)(NetworkManager.ServerTime.Time * 4.0);
-            for (int index = 0; index < 3; index++)
-            {
-                float angle = spin + index * Mathf.PI * 2f / 3f;
-                float x = screenPosition.x / uiScale + Mathf.Cos(angle) * 28f;
-                float y = (Screen.height - screenPosition.y) / uiScale + Mathf.Sin(angle) * 9f;
-                GUI.Label(new Rect(x - 10f, y - 10f, 20f, 20f), "★");
-            }
-            GUI.matrix = previousMatrix;
         }
     }
 }
