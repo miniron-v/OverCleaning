@@ -98,17 +98,17 @@ namespace OverCleaning.EditorTools
             return before * after <= 0f ? 0f : 2f * before * after / (before + after);
         }
 
-        /// <summary>숨을 쉬며 무게를 좌우로 옮긴다. 머리와 꼬리는 몸보다 늦게 따라온다.</summary>
+        /// <summary>어깨를 떨군 구부정한 자세로 숨을 쉬며 무게를 좌우로 옮긴다. 머리와 꼬리는 몸보다 늦게 따라온다.</summary>
         private static void Idle(CharacterPose pose, float time)
         {
             float phase = time / IdleLength * 2f * Mathf.PI;
             float breath = Wave(phase * 2f);
             pose.MoveHips(new Vector3(0.018f * Wave(phase), -0.022f + 0.008f * breath, 0f), 0f, 0f, 2f * Wave(phase));
-            pose.Chest(2f - 2.5f * breath, 0f, -3f * Wave(phase));
-            pose.TurnHead(-2f + 2.5f * Wave(phase * 2f - 0.9f), 0f, 4f * Wave(phase - 0.6f));
-            pose.Shrug(2f * breath);
-            pose.Arm(Left, 58f + 4f * Wave(phase * 2f - 0.6f), 6f + 4f * Wave(phase - 0.5f), 22f);
-            pose.Arm(Right, 58f + 4f * Wave(phase * 2f - 0.6f), 6f - 4f * Wave(phase - 0.5f), 22f);
+            pose.Chest(9f - 3f * breath, 0f, -3f * Wave(phase));
+            pose.TurnHead(-5f + 2.5f * Wave(phase * 2f - 0.9f), 0f, 4f * Wave(phase - 0.6f));
+            pose.Shrug(-5f + 3f * breath);
+            pose.Arm(Left, 65f + 3f * Wave(phase * 2f - 0.6f), 10f + 4f * Wave(phase - 0.5f), 22f);
+            pose.Arm(Right, 65f + 3f * Wave(phase * 2f - 0.6f), 10f - 4f * Wave(phase - 0.5f), 22f);
             pose.PlantFoot(Left);
             pose.PlantFoot(Right);
             pose.Tail(phase * 2f, 14f);
@@ -156,22 +156,23 @@ namespace OverCleaning.EditorTools
             pose.PlantFoot(side, forward, height, pitch);
         }
 
-        /// <summary>발뒤꿈치로 버티며 뒤로 젖혔다가, 머리와 팔이 앞으로 쏠리고 제자리로 온다.</summary>
+        /// <summary>발뒤꿈치로 버티며 멈추고, 머리와 팔이 앞으로 한 번 쏠렸다가 축 처진 대기 자세로 온다.</summary>
         private static void Stop(CharacterPose pose, float time)
         {
             float skid = Keys(time, 0f, 0.4f, 0.09f, 1f, 0.2f, 0.75f, 0.32f, 0f);
-            pose.MoveHips(new Vector3(0f, -0.022f - 0.045f * skid, -0.07f * skid),
-                Keys(time, 0f, 2f, 0.09f, -17f, 0.25f, 7f, 0.42f, 0f));
-            pose.Chest(Keys(time, 0f, 4f, 0.11f, -8f, 0.27f, 12f, 0.42f, 2f));
-            pose.TurnHead(Keys(time, 0f, -8f, 0.12f, 22f, 0.27f, -14f, 0.42f, -2f));
-            float arms = Keys(time, 0.02f, 0f, 0.13f, 1f, 0.29f, -0.45f, 0.42f, 0f);
-            pose.Arm(Left, 58f - 34f * skid, 6f + 58f * arms, 22f);
-            pose.Arm(Right, 58f - 34f * skid, 6f + 50f * arms, 22f);
+            pose.MoveHips(new Vector3(0f, -0.022f - 0.035f * skid, -0.055f * skid),
+                Keys(time, 0f, 4f, 0.09f, -11f, 0.25f, 4f, 0.42f, 0f));
+            pose.Chest(Keys(time, 0f, 12f, 0.11f, 4f, 0.27f, 16f, 0.42f, 9f));
+            pose.TurnHead(Keys(time, 0f, -13f, 0.12f, 6f, 0.27f, -8f, 0.42f, -5f));
+            pose.Shrug(-5f);
+            float arms = Keys(time, 0.02f, 0f, 0.15f, 1f, 0.42f, 0f);
+            pose.Arm(Left, 65f - 20f * skid, 10f + 42f * arms, 22f);
+            pose.Arm(Right, 65f - 20f * skid, 10f + 36f * arms, 22f);
             pose.PlantFoot(Left, 0.13f * skid, 0.015f * skid, -26f * skid);
             pose.PlantFoot(Right, 0.08f * skid, 0.01f * skid, -20f * skid);
-            pose.Tail(0f, 0f, Keys(time, 0f, 8f, 0.16f, 28f, 0.3f, -6f, 0.42f, 0f));
-            pose.Tongue(0f, 0f, Keys(time, 0f, -18f, 0.14f, -40f, 0.3f, 10f, 0.42f, 0f), 0f);
-            pose.Body(0f, Keys(time, 0f, 1f, 0.1f, 0.82f, 0.25f, 1.07f, 0.35f, 0.98f, 0.42f, 1f));
+            pose.Tail(0f, 0f, Keys(time, 0f, 0f, 0.16f, 18f, 0.42f, 0f));
+            pose.Tongue(0f, 0f, Keys(time, 0f, -10f, 0.14f, -26f, 0.42f, 0f), 0f);
+            pose.Body(0f, Keys(time, 0f, 1f, 0.1f, 0.9f, 0.27f, 1.03f, 0.42f, 1f));
         }
 
         /// <summary>엉덩이를 대고 다리를 앞으로 뻗은 자세. 앉아서 하는 동작이 모두 여기서 출발한다.</summary>
