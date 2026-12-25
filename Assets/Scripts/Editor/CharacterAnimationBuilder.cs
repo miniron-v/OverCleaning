@@ -231,7 +231,7 @@ namespace OverCleaning.EditorTools
             new Vector4(rotation.x, rotation.y, rotation.z, rotation.w);
 
         /// <summary>
-        /// 다리까지 쓰는 동작은 첫 층에, 물건을 든 팔과 던지기·만세처럼 걸으면서도 하는 상체 동작은 위층에 둔다.
+        /// 다리까지 쓰는 동작은 첫 층에, 물건을 든 팔과 던지기·한숨 돌리기처럼 걸으면서도 하는 상체 동작은 위층에 둔다.
         /// 위층의 빈 상태는 아무것도 덮지 않는다.
         /// </summary>
         private static void BuildController(AnimatorController controller, Dictionary<string, AnimationClip> clips)

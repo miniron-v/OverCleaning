@@ -88,7 +88,7 @@ namespace OverCleaning.InGame
         /// <summary>먼지 뭉치를 던지는 몸짓.</summary>
         public void PlayThrow() => _facing.PlayThrow();
 
-        /// <summary>먼지를 다 버리고 두 번 뛴다.</summary>
+        /// <summary>먼지를 다 버리고 땀을 훔치며 한숨 돌린다.</summary>
         public void PlayCheer() => _facing.PlayCheer();
 
         private void LateUpdate()

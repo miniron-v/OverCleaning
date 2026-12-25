@@ -129,7 +129,7 @@ namespace OverCleaning.InGame
         /// <summary>발이 앞으로 솟구치며 미끄러져 넘어진다.</summary>
         public void PlaySlip() => Play(SlipStateId, BodyLayer);
 
-        /// <summary>던지기와 만세는 상체만 써서 걸으면서도 한다.</summary>
+        /// <summary>던지기와 한숨 돌리기는 상체만 써서 걸으면서도 한다.</summary>
         public void PlayThrow() => Play(ThrowStateId, ActionLayer);
 
         public void PlayCheer() => Play(CheerStateId, ActionLayer);

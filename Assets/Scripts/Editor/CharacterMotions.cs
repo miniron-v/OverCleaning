@@ -54,7 +54,7 @@ namespace OverCleaning.EditorTools
             new CharacterMotion { Name = "Slip", Duration = 1.45f, Animate = Slip },
             new CharacterMotion { Name = "Carry", Duration = 1f, IsLooping = true, Animate = Carry, Bones = ArmBones, MovesBody = false },
             new CharacterMotion { Name = "Throw", Duration = 0.4f, Animate = Throw, Bones = UpperBodyBones, MovesBody = false },
-            new CharacterMotion { Name = "Cheer", Duration = 0.75f, Animate = Cheer, Bones = UpperBodyBones },
+            new CharacterMotion { Name = "Cheer", Duration = 0.9f, Animate = Cheer, Bones = UpperBodyBones, MovesBody = false },
         };
 
         private static float Wave(float phase) => Mathf.Sin(phase);
@@ -361,17 +361,18 @@ namespace OverCleaning.EditorTools
             pose.Arms(62f, forward, Keys(time, 0f, 34f, 0.08f, 50f, 0.18f, 6f, 0.4f, 30f));
         }
 
-        /// <summary>만세를 하며 두 번 뛴다.</summary>
+        /// <summary>숨을 들이쉬며 어깨를 올리고 오른팔로 볼의 땀을 훔친 뒤, 한숨과 함께 축 늘어진다. 뛰는 다리 위에 겹치므로 상체만 쓴다.</summary>
         private static void Cheer(CharacterPose pose, float time)
         {
-            float up = Keys(time, 0f, 0f, 0.12f, 1f, 0.62f, 1f, 0.75f, 0f);
-            float jump = time < 0.68f ? Mathf.Abs(Mathf.Sin(time / 0.34f * Mathf.PI)) : 0f;
-            float pump = Mathf.Cos(time / 0.34f * 2f * Mathf.PI) * up;
-            pose.Chest(4f - 12f * up, 0f, 7f * up * Mathf.Sin(time / 0.34f * Mathf.PI));
-            pose.TurnHead(-2f - 12f * up - 5f * pump, 0f, 9f * up * Mathf.Sin(time / 0.34f * Mathf.PI));
-            pose.Shrug(14f * up);
-            pose.Arms(58f - 100f * up + 16f * pump, 6f + 10f * up, 22f + 14f * pump);
-            pose.Body(0.36f * jump, 1f + up * (0.22f * jump - 0.12f));
+            float inhale = Keys(time, 0f, 0f, 0.22f, 1f, 0.5f, 0.8f, 0.68f, 0f);
+            float sigh = Keys(time, 0.5f, 0f, 0.7f, 1f, 0.9f, 0.6f);
+            float wipe = Keys(time, 0f, 0f, 0.2f, 1f, 0.52f, 1f, 0.7f, 0f);
+            float sweep = Keys(time, 0.2f, 1f, 0.5f, -1f);
+            pose.Chest(14f - 10f * inhale + 4f * sigh);
+            pose.TurnHead(-15f - 2f * inhale + 9f * sigh, 7f * sweep * wipe);
+            pose.Shrug(-4f + 14f * inhale - 6f * sigh);
+            pose.Arm(Left, 64f + 4f * sigh, 8f, 30f);
+            pose.Arm(Right, 64f - 66f * wipe, 8f + 112f * wipe, 30f + (62f - 22f * sweep) * wipe);
         }
     }
 }
