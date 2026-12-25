@@ -301,7 +301,7 @@ namespace OverCleaning.EditorTools
             sun.shadowStrength = 0.55f;
 
             Camera camera = Find("Main Camera").GetComponent<Camera>();
-            camera.backgroundColor = new Color(0.247f, 0.173f, 0.125f);
+            camera.backgroundColor = new Color(0.122f, 0.106f, 0.098f);
             camera.GetUniversalAdditionalCameraData().antialiasing =
                 AntialiasingMode.SubpixelMorphologicalAntiAliasing;
 
