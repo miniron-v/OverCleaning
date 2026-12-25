@@ -28,6 +28,16 @@ namespace OverCleaning.InGame
         [Tooltip("넘어졌을 때 먼지가 쏟아질 반경.")]
         [Min(0.1f)] [SerializeField] private float _spillRadius = 2f;
 
+        [Tooltip("먼지를 받으면 꿀꺽 눌리는 몸통. 바닥이 기준점이다.")]
+        [SerializeField] private Transform _body;
+
+        /// <summary>이어서 받을 때 다시 꿀꺽하기까지의 간격(초).</summary>
+        private const float GulpInterval = 0.25f;
+        private const float GulpDuration = 0.8f;
+
+        private float _gulpTime = float.NegativeInfinity;
+        private float _gulpStrength;
+
         private readonly NetworkVariable<int> _receivedDust = new NetworkVariable<int>();
 
         /// <summary>서버가 정한다. 넘어져 있는지와 어느 쪽으로 넘어졌는지.</summary>
@@ -125,6 +135,36 @@ namespace OverCleaning.InGame
                 return false;
             _receivedDust.Value += amount;
             return true;
+        }
+
+        /// <summary>먼지가 들어가는 입구. 던진 먼지가 여기로 떨어진다.</summary>
+        public Vector3 MouthPosition => transform.position + transform.up * 0.95f;
+
+        /// <summary>먼지를 조금씩 받는 동안 작게 꿀꺽거린다. 화면마다 각자 그린다.</summary>
+        public void PlayGulp()
+        {
+            if (Time.time - _gulpTime < GulpInterval)
+                return;
+            _gulpTime = Time.time;
+            _gulpStrength = 0.1f;
+            CartoonEffects.PuffRing(MouthPosition, 3, 0.2f, new Vector2(1.2f, 1.2f), 0.16f, 0.4f);
+        }
+
+        /// <summary>먼지를 다 받으면 크게 꿀꺽하고 연기와 별이 솟는다.</summary>
+        public void PlayBigGulp()
+        {
+            _gulpTime = Time.time;
+            _gulpStrength = 0.26f;
+            CartoonEffects.PuffRing(MouthPosition, 10, 0.2f, new Vector2(3f, 2.2f), 0.3f, 0.5f);
+            CartoonEffects.StarBurst(MouthPosition, 8, new Vector2(1.4f, 4f));
+        }
+
+        private void LateUpdate()
+        {
+            float time = Time.time - _gulpTime;
+            float squash = time < GulpDuration ? 1f + PlayerBodyMotion.Spring(time, -_gulpStrength, 2.6f, 5f) : 1f;
+            float side = 1f / Mathf.Sqrt(squash);
+            _body.localScale = new Vector3(side, squash, side);
         }
 
         /// <summary>
