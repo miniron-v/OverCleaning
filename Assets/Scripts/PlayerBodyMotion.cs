@@ -157,12 +157,8 @@ namespace OverCleaning.InGame
         private void PuffStep(float side)
         {
             Vector3 sideways = Vector3.Cross(Vector3.up, _moveDirection);
-            for (int index = 0; index < 2; index++)
-            {
-                Vector3 offset = _moveDirection * (-0.3f - index * 0.12f) + sideways * side + Vector3.up * 0.12f;
-                CartoonEffects.Puff(transform.position + offset, _moveDirection * -0.8f + Vector3.up * 0.7f,
-                    0.24f - index * 0.05f, 0.42f);
-            }
+            Vector3 offset = _moveDirection * -0.3f + sideways * side + Vector3.up * 0.12f;
+            CartoonEffects.Puff(transform.position + offset, _moveDirection * -0.8f + Vector3.up * 0.7f, 0.24f, 0.42f);
         }
 
         /// <summary>급히 멈추면 앞쪽으로 연기가 밀려난다.</summary>
