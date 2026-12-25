@@ -4,6 +4,8 @@ using OverCleaning.InGame;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
 
@@ -147,6 +149,7 @@ namespace OverCleaning.EditorTools
             CleaningPrefabs.SetReferences(gameRound, "_dustClumps", clumps);
 
             ArrangeSpawnPoints(halfDepth, 1f);
+            ApplyRoomLook(halfWidth, halfDepth);
 
             CleaningPrefabs.RefreshNetworkObjectHashes();
             EditorSceneManager.MarkSceneDirty(scene);
@@ -276,6 +279,73 @@ namespace OverCleaning.EditorTools
             }
 
             return spots;
+        }
+
+        /// <summary>
+        /// 열린 스테이지를 로비와 같은 호텔로 보이게 한다. 밝은 조명을 쓰고, 벽 아래에 갈색 띠와
+        /// 아이보리 몰딩을, 러그 둘레에 갈색 테두리를 두른다. 다시 불러도 겹쳐 생기지 않는다.
+        /// </summary>
+        public static void ApplyRoomLook(float halfWidth, float halfDepth)
+        {
+            // 톤매핑은 아이보리를 연둣빛 회색으로 누르므로 스테이지 프로필에서는 끈다.
+            // 그래서 해와 주변광을 합친 밝기가 1 근처여야 하얗게 날아가지 않는다.
+            Find("Global Volume").GetComponent<Volume>().sharedProfile =
+                AssetDatabase.LoadAssetAtPath<VolumeProfile>("Assets/Settings/Stage Profile.asset");
+            RenderSettings.ambientSkyColor = new Color(0.7f, 0.68f, 0.66f);
+            RenderSettings.ambientEquatorColor = new Color(0.68f, 0.64f, 0.6f);
+            RenderSettings.ambientGroundColor = new Color(0.5f, 0.45f, 0.4f);
+            Light sun = Find("Directional Light").GetComponent<Light>();
+            sun.color = new Color(1f, 0.97f, 0.92f);
+            sun.useColorTemperature = false;
+            sun.intensity = 0.9f;
+            sun.shadowStrength = 0.55f;
+
+            Camera camera = Find("Main Camera").GetComponent<Camera>();
+            camera.backgroundColor = new Color(0.247f, 0.173f, 0.125f);
+            camera.GetUniversalAdditionalCameraData().antialiasing =
+                AntialiasingMode.SubpixelMorphologicalAntiAliasing;
+
+            var wood = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Hotel/Hotel Dark Wood.mat");
+            var ivory = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Hotel/Trim Ivory.mat");
+
+            // 벽과 함께 반투명해지도록 WallFader가 있는 Walls 밑에 둔다. 남쪽 벽 안쪽은 카메라에 보이지 않는다.
+            Transform walls = Find("Map/Walls");
+            var northScale = new Vector3(halfWidth * 2f, 0f, 0f);
+            var sideScale = new Vector3(0f, 0f, halfDepth * 2f);
+            foreach ((string name, Material material, float height, float bottom, float thickness) in new[]
+                     {
+                         ("Wainscot", wood, 0.6f, 0f, 0.04f),
+                         ("Moulding", ivory, 0.08f, 0.6f, 0.07f),
+                     })
+            {
+                float y = bottom + height * 0.5f;
+                Vector3 extra = new Vector3(0f, height, thickness);
+                PlaceBox(walls, $"{name} North", material, new Vector3(0f, y, halfDepth), northScale + extra);
+                extra = new Vector3(thickness, height, 0f);
+                PlaceBox(walls, $"{name} West", material, new Vector3(-halfWidth, y, 0f), sideScale + extra);
+                PlaceBox(walls, $"{name} East", material, new Vector3(halfWidth, y, 0f), sideScale + extra);
+            }
+
+            Transform rug = Find("Furniture/Rug");
+            PlaceBox(rug.parent, "Rug Border", wood, new Vector3(rug.position.x, 0.004f, rug.position.z),
+                new Vector3(rug.lossyScale.z + 0.24f, 0.008f, rug.lossyScale.x + 0.24f));
+        }
+
+        /// <summary>충돌하지 않는 장식 상자. 같은 이름이 있으면 그것을 고쳐 쓴다.</summary>
+        private static void PlaceBox(Transform parent, string name, Material material, Vector3 position, Vector3 scale)
+        {
+            Transform box = parent.Find(name);
+            if (box == null)
+            {
+                box = GameObject.CreatePrimitive(PrimitiveType.Cube).transform;
+                Object.DestroyImmediate(box.GetComponent<Collider>());
+                box.name = name;
+                box.SetParent(parent);
+            }
+
+            box.position = position;
+            box.localScale = scale;
+            box.GetComponent<Renderer>().sharedMaterial = material;
         }
 
         // ---------- 도구 ----------
