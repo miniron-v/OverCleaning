@@ -1,3 +1,4 @@
+using System.Collections;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
@@ -28,6 +29,9 @@ namespace OverCleaning.InGame
 
         /// <summary>서버가 정한다. 뭉친 먼지 수. 모두가 같은 크기를 본다.</summary>
         private readonly NetworkVariable<int> _storedDust = new NetworkVariable<int>();
+
+        /// <summary>던진 뭉치가 쓰레기통까지 날아가는 시간(초).</summary>
+        private const float ThrowDuration = 0.35f;
 
         /// <summary>서버에서만 쓴다. 놓여 있는 동안의 낙하 속도.</summary>
         private float _fallSpeed;
@@ -376,8 +380,42 @@ namespace OverCleaning.InGame
             PlayerScore score = HolderBody != null ? HolderBody.GetComponent<PlayerScore>() : null;
             if (score != null)
                 score.ServerAddCleanedDust(_storedDust.Value);
+            PlayThrowRpc(_ball.position, BallRadius(_storedDust.Value) * 2f);
             _storedDust.Value = 0;
             ServerForceDrop();
+        }
+
+        /// <summary>쏟은 먼지는 이미 쓰레기통에 들어갔고, 날아가는 모습만 화면마다 그린다.</summary>
+        [Rpc(SendTo.Everyone)]
+        private void PlayThrowRpc(Vector3 start, float diameter)
+        {
+            PlayerBodyMotion thrower = HolderBody != null ? HolderBody.GetComponent<PlayerBodyMotion>() : null;
+            StartCoroutine(Throw(start, diameter, thrower));
+        }
+
+        private IEnumerator Throw(Vector3 start, float diameter, PlayerBodyMotion thrower)
+        {
+            if (thrower != null)
+                thrower.PlayThrow();
+
+            // 뭉치는 비는 순간 숨으므로 겉모습만 복제해 날린다.
+            Transform thrown = Instantiate(_ball, start, Quaternion.identity);
+            thrown.gameObject.SetActive(true);
+            for (float time = 0f; time < ThrowDuration; time += Time.deltaTime)
+            {
+                float progress = time / ThrowDuration;
+                thrown.position = Vector3.Lerp(start, _trashCan.MouthPosition, progress) +
+                                  Vector3.up * (Mathf.Sin(progress * Mathf.PI) * 1.1f);
+                thrown.rotation = Quaternion.Euler(0f, 0f, -260f * progress);
+                float size = diameter * Mathf.Lerp(1f, 0.6f, progress);
+                thrown.localScale = new Vector3(size * 0.9f, size * 1.15f, size * 0.9f);
+                yield return null;
+            }
+
+            Destroy(thrown.gameObject);
+            _trashCan.PlayBigGulp();
+            if (thrower != null)
+                thrower.PlayCheer();
         }
 
         private void OnGUI()

@@ -73,6 +73,14 @@ namespace OverCleaning.InGame
         private Vector3[] _floorPositions;
         private Vector3[] _floorMoves;
 
+        /// <summary>쏟은 먼지가 튀어나온 자리와 바닥에 닿는 시각. 자리는 이미 정해졌고 날아가는 모습만 그린다.</summary>
+        private Vector3[] _flightOrigins;
+        private float[] _flightEndTimes;
+        private bool _isAnyFlying;
+
+        private const float FlightDuration = 0.4f;
+        private const float FlightHeight = 0.7f;
+
         /// <summary>
         /// 쏟은 먼지에 붙일 다음 번호. 쏟기는 모든 기기에서 같은 시드로 같은 수만큼 도므로
         /// 이 값도 저절로 같이 움직인다. 따로 맞출 필요가 없다.
@@ -385,6 +393,8 @@ namespace OverCleaning.InGame
             _origins = new string[capacity];
             System.Array.Fill(_origins, FloorDustOrigin);
             _restingFloorIndices = new int[capacity];
+            _flightOrigins = new Vector3[capacity];
+            _flightEndTimes = new float[capacity];
             _floorPositions = new Vector3[_activeFloors.Count];
             for (int floorIndex = 0; floorIndex < _activeFloors.Count; floorIndex++)
                 _floorPositions[floorIndex] = _activeFloors[floorIndex].transform.position;
@@ -426,7 +436,10 @@ namespace OverCleaning.InGame
                 {
                     if (_textureIndices[index] == textureIndex &&
                         !HotelFloorCulling.IsHidden(_particles[index].position))
-                        _renderBuffer[count++] = _particles[index];
+                    {
+                        _renderBuffer[count] = _particles[index];
+                        _renderBuffer[count++].position = GetVisiblePosition(index);
+                    }
                 }
 
                 _particleSystems[textureIndex].SetParticles(_renderBuffer, count);
@@ -506,6 +519,17 @@ namespace OverCleaning.InGame
             return false;
         }
 
+        /// <summary>쏟아져 날아가는 중이면 포물선 위의 자리, 아니면 놓인 자리.</summary>
+        private Vector3 GetVisiblePosition(int index)
+        {
+            Vector3 position = _particles[index].position;
+            float progress = 1f - (_flightEndTimes[index] - Time.time) / FlightDuration;
+            if (progress >= 1f || _suctionStates[index].IsActive)
+                return position;
+            return Vector3.Lerp(_flightOrigins[index], position, progress) +
+                   Vector3.up * (Mathf.Sin(progress * Mathf.PI) * FlightHeight);
+        }
+
         private ParticleSystem.Particle CreateParticle(Vector3 position, float size)
         {
             return new ParticleSystem.Particle
@@ -556,9 +580,13 @@ namespace OverCleaning.InGame
             if (!HasDustArrays)
                 return;
 
-            bool changed = false;
+            // 다 내려앉은 프레임까지 그려 준 뒤에 멈춘다.
+            bool changed = _isAnyFlying;
+            _isAnyFlying = false;
             for (int index = RemainingDustCount - 1; index >= 0; index--)
             {
+                _isAnyFlying |= Time.time < _flightEndTimes[index];
+
                 // 흘린 먼지는 모든 기기에서 같은 때 쏟아지므로 각자 시계로 지워도 화면이 맞는다.
                 float remainingLifetime = _expireTimes[index] - Time.time;
                 if (remainingLifetime <= 0f)
@@ -712,6 +740,8 @@ namespace OverCleaning.InGame
             _expireTimes[index] = _expireTimes[RemainingDustCount];
             _origins[index] = _origins[RemainingDustCount];
             _restingFloorIndices[index] = _restingFloorIndices[RemainingDustCount];
+            _flightOrigins[index] = _flightOrigins[RemainingDustCount];
+            _flightEndTimes[index] = _flightEndTimes[RemainingDustCount];
             _suctionStates[index] = _suctionStates[RemainingDustCount];
             _suctionStates[RemainingDustCount] = default;
         }
@@ -821,6 +851,9 @@ namespace OverCleaning.InGame
                     ? Time.time + _spilledDustLifetime
                     : float.PositiveInfinity;
                 _origins[RemainingDustCount] = origin;
+                _flightOrigins[RemainingDustCount] = center + Vector3.up * 0.5f;
+                _flightEndTimes[RemainingDustCount] = Time.time + FlightDuration;
+                _isAnyFlying = true;
                 _suctionStates[RemainingDustCount] = default;
                 RemainingDustCount++;
                 spilledCount++;

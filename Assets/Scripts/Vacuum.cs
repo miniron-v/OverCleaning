@@ -297,8 +297,24 @@ namespace OverCleaning.InGame
         {
             if (newCount == 0)
                 _suctionElapsedTime = 0f;
+            // 담긴 먼지는 쓰레기통에 비울 때만 줄어든다.
+            if (newCount < previousCount && _trashCan != null)
+                PlayEmptyingEffect(newCount == 0);
             UpdateRunning();
             UpdateNozzleColor();
+        }
+
+        private void PlayEmptyingEffect(bool isFinished)
+        {
+            if (!isFinished)
+            {
+                _trashCan.PlayGulp();
+                return;
+            }
+
+            _trashCan.PlayBigGulp();
+            if (HolderBody != null)
+                HolderBody.GetComponent<PlayerBodyMotion>().PlayCheer();
         }
 
         /// <summary>먼지가 흡입구에서 보이는가. 벽 반대편의 먼지는 빨리지 않는다.</summary>
