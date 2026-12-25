@@ -283,7 +283,7 @@ namespace OverCleaning.EditorTools
 
         /// <summary>
         /// 열린 스테이지를 로비와 같은 호텔로 보이게 한다. 밝은 조명을 쓰고, 벽 아래에 갈색 띠와
-        /// 아이보리 몰딩을, 러그 둘레에 갈색 테두리를 두른다. 다시 불러도 겹쳐 생기지 않는다.
+        /// 아이보리 몰딩을, 러그 둘레에 갈색 테두리를 두르고, 가구의 모서리를 둥글린다. 다시 불러도 겹쳐 생기지 않는다.
         /// </summary>
         public static void ApplyRoomLook(float halfWidth, float halfDepth)
         {
@@ -329,6 +329,9 @@ namespace OverCleaning.EditorTools
             Transform rug = Find("Furniture/Rug");
             PlaceBox(rug.parent, "Rug Border", wood, new Vector3(rug.position.x, 0.004f, rug.position.z),
                 new Vector3(rug.lossyScale.z + 0.24f, 0.008f, rug.lossyScale.x + 0.24f));
+
+            RoundedBoxes.RoundAll(rug.parent);
+            RoundedBoxes.RoundAll(Find("Hotel Decor"));
         }
 
         /// <summary>충돌하지 않는 장식 상자. 같은 이름이 있으면 그것을 고쳐 쓴다.</summary>
