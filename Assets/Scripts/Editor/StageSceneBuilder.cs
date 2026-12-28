@@ -124,7 +124,7 @@ namespace OverCleaning.EditorTools
             Collider floor = BuildShell(halfWidth, halfDepth);
             ArrangeFurniture(halfWidth, halfDepth, bedroomX);
             List<GrimeSpot> spots = ArrangeGrime(stage, halfWidth, halfDepth, bedroomX);
-            DustClump[] clumps = ArrangeTools(stage, halfWidth, halfDepth, bedroomX);
+            ArrangeTools(stage, halfWidth, halfDepth, bedroomX);
 
             GrimeField grimeField = Object.FindAnyObjectByType<GrimeField>();
             if (spots.Count == 0)
@@ -145,8 +145,10 @@ namespace OverCleaning.EditorTools
             dustSettings.ApplyModifiedPropertiesWithoutUndo();
 
             GameRound gameRound = Object.FindAnyObjectByType<GameRound>();
+            string music = stage.Name.StartsWith("Stage1-", StringComparison.Ordinal) ? "SunlitSweep" : "BubbleRelay";
+            CleaningPrefabs.SetReference(gameRound, "_backgroundMusic",
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Music/{music}.ogg"));
             CleaningPrefabs.SetReference(gameRound, "_grimeField", grimeField);
-            CleaningPrefabs.SetReferences(gameRound, "_dustClumps", clumps);
 
             ArrangeSpawnPoints(halfDepth, 1f);
             ApplyRoomLook(halfWidth, halfDepth);
@@ -353,8 +355,8 @@ namespace OverCleaning.EditorTools
 
         // ---------- 도구 ----------
 
-        /// <summary>스테이지에 없는 도구는 지우고, 남은 도구를 놓는다. 남긴 먼지 뭉치를 돌려준다.</summary>
-        private static DustClump[] ArrangeTools(StageLayout stage, float halfWidth, float halfDepth, float bedroomX)
+        /// <summary>스테이지에 없는 도구는 지우고, 남은 도구를 놓는다.</summary>
+        private static void ArrangeTools(StageLayout stage, float halfWidth, float halfDepth, float bedroomX)
         {
             Object.DestroyImmediate(Find("Vacuum (1)").gameObject);
 
@@ -363,7 +365,7 @@ namespace OverCleaning.EditorTools
             trashCan.position = new Vector3(halfWidth - 0.45f, 0f, -halfDepth + 2.3f);
 
             KeepOrDestroy("Vacuum", stage.Has(StageItems.Vacuum), new Vector3(bedroomX + 1f, 0f, halfDepth - 5.1f));
-            KeepOrDestroy("Broom", stage.Has(StageItems.Broom), new Vector3(bedroomX - 0.8f, 0f, halfDepth - 4.9f));
+            KeepOrDestroy(CleaningPrefabs.BroomAndDustpan, stage.Has(StageItems.Broom), new Vector3(bedroomX - 0.8f, 0f, halfDepth - 4.9f));
             KeepOrDestroy("Window Wiper", stage.Has(StageItems.WindowWiper),
                 new Vector3(bedroomX + 0.9f, 0f, halfDepth - 0.6f));
             KeepOrDestroy("Sofa", stage.Has(StageItems.Sofa), new Vector3(halfWidth - 3f, 0f, halfDepth - 3f), -90f);
@@ -373,23 +375,6 @@ namespace OverCleaning.EditorTools
                 new Vector3(-halfWidth + 1f, 0f, -halfDepth + 2.2f));
             KeepOrDestroy("Plant Spot", stage.Has(StageItems.Plant),
                 new Vector3(0f, 0f, halfDepth - 0.6f));
-
-            // 뭉치는 비어 있으면 보이지 않고, 쓸기 시작하면 쓸던 자리 앞으로 옮겨진다.
-            var clumps = new List<DustClump>();
-            for (int index = 1; index <= 4; index++)
-            {
-                Transform clump = Find($"Dust Clump {index}");
-                if (!stage.Has(StageItems.Broom))
-                {
-                    Object.DestroyImmediate(clump.gameObject);
-                    continue;
-                }
-
-                clump.position = new Vector3(-halfWidth + 0.5f + (index - 1) * 0.6f, 0f, -halfDepth + 0.5f);
-                clumps.Add(clump.GetComponent<DustClump>());
-            }
-
-            return clumps.ToArray();
         }
 
         private static void KeepOrDestroy(string name, bool keep, Vector3 position, float yaw = 0f)

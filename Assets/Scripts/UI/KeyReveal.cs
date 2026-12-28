@@ -54,6 +54,9 @@ namespace OverCleaning.InGame
 
         private static GUIStyle _letterStyle;
 
+        internal static float StopTime(int index, float duration) =>
+            duration - HoldSeconds - StopInterval * (DefaultKeys.Length - 1 - index);
+
         /// <param name="keycap">글자 없는 키캡 그림.</param>
         /// <param name="elapsed">연출이 시작된 뒤 흐른 시간(초).</param>
         /// <param name="duration">연출 전체 시간(초). 마지막 1초는 바뀐 배치를 보여 준다.</param>
@@ -70,7 +73,7 @@ namespace OverCleaning.InGame
                 };
 
             finalKeys ??= DefaultKeys;
-            float firstStop = duration - HoldSeconds - StopInterval * (DefaultKeys.Length - 1);
+            float firstStop = StopTime(0, duration);
             Vector2 shake = Shake(elapsed, firstStop);
             float left = (HudStyle.VirtualScreen.x - (KeySize * 3f + KeyGap * 2f)) * 0.5f + shake.x;
             float top = (HudStyle.VirtualScreen.y - (KeySize * 2f + KeyGap)) * 0.5f + shake.y;
@@ -80,7 +83,7 @@ namespace OverCleaning.InGame
                 // ㅗ자: 위 키는 윗줄 가운데, 나머지는 아랫줄 왼쪽부터.
                 int column = index == 0 ? 1 : index - 1;
                 int row = index == 0 ? 0 : 1;
-                float stopTime = firstStop + StopInterval * index;
+                float stopTime = StopTime(index, duration);
                 float sinceStop = elapsed - stopTime;
 
                 var keyRect = new Rect(left + column * (KeySize + KeyGap),

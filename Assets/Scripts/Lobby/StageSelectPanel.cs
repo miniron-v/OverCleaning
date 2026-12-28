@@ -62,6 +62,7 @@ namespace OverCleaning.Lobby
         {
             _modalRoot.SetActive(false);
             _minimizedRoot.SetActive(false);
+            SoundEffects.BindButtons(_minimizeButton, _maximizeButton, _closeButton, _startButton);
             _minimizeButton.onClick.AddListener(() => SetMinimized(true));
             _maximizeButton.onClick.AddListener(() => SetMinimized(false));
             if (_selection == null)
@@ -115,7 +116,10 @@ namespace OverCleaning.Lobby
             bool isOpen = _selection != null && _selection.IsOpen;
             // 새로 열릴 때는 이전에 줄여 두었더라도 크게 보여준다.
             if (isOpen && !_wasOpen)
+            {
+                SoundEffects.Play(Sound.ComputerOpen, volume: 0.48f);
                 _isMinimized = false;
+            }
             _wasOpen = isOpen;
 
             bool modalCovering = isOpen && !_isMinimized;

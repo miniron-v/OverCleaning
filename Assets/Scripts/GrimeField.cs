@@ -84,8 +84,18 @@ namespace OverCleaning.InGame
             GrimeSpot spot = _spots[change.Index];
             // 마지막 한 번이 닦여 사라지는 순간에만 반짝인다. 늦게 들어와 처음부터
             // 지워져 있던 얼룩이나 중간 단계에서는 터지지 않는다.
-            if (change.Value == 0 && change.PreviousValue > 0)
-                PlaySparkle(spot.transform.position);
+            if (change.Value < change.PreviousValue)
+            {
+                if (spot.Kind == GrimeKind.Window)
+                    SoundEffects.Play(Sound.WindowWipe, spot.transform.position, 0.38f, 0.1f);
+                else
+                    SoundEffects.Play(Sound.Mop, spot.transform.position, 0.27f, 0.25f);
+                if (change.Value == 0)
+                {
+                    SoundEffects.Play(Sound.SpotClean, spot.transform.position, 0.48f);
+                    PlaySparkle(spot.transform.position);
+                }
+            }
             spot.ApplyRemaining(change.Value);
         }
 

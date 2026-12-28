@@ -604,8 +604,7 @@ MonoBehaviour:
   _followSharpness: 20
   _itemName: "\uC18C\uD30C"
   _partialTiltAngle: 7
-  _carrySpeedMultiplier: 0.55
-  _tetherRadius: 0.06
+  _carrySpeed: 2.75
   _obstacleLayers:
     serializedVersion: 2
     m_Bits: 4294967295

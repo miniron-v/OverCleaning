@@ -45,6 +45,7 @@ namespace OverCleaning.Network
                 yield break;
             }
 
+            SoundEffects.BindButtons(_copyCodeButton, _leaveButton);
             _copyCodeButton.onClick.AddListener(CopyCode);
             _leaveButton.onClick.AddListener(() => _ = LeaveAsync());
 

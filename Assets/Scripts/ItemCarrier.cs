@@ -29,7 +29,8 @@ namespace OverCleaning.InGame
         private CarriableItem _heldItem;
         private bool _interactWasPressed;
         private bool _isTrackingPress;
-        private bool _dropOnRelease;
+        private enum ShortPressAction { None, Drop, Use }
+        private ShortPressAction _shortPressAction;
         private float _pressElapsedTime;
         private bool _isHoldUsing;
 
@@ -76,7 +77,7 @@ namespace OverCleaning.InGame
             if (isPressed && !_isTrackingPress && _heldItem != null)
             {
                 _isTrackingPress = true;
-                _dropOnRelease = false;
+                _shortPressAction = ShortPressAction.None;
                 _pressElapsedTime = 0f;
             }
 
@@ -96,16 +97,16 @@ namespace OverCleaning.InGame
             if (_heldItem == null)
                 return;
             _isTrackingPress = true;
-            _dropOnRelease = true;
             _pressElapsedTime = 0f;
+            _shortPressAction = ShortPressAction.Drop;
 
-            // 물건의 짧게 누르기(창문닦이 닦기)가 있으면 이 누름은 그 일이다.
-            // 연타마다 한 번씩 쓰고, 뗄 때 내려놓지 않는다.
-            if (_heldItem.CanTapUse)
-            {
+            if (!_heldItem.CanTapUse)
+                return;
+
+            // 쓰레받기는 키를 뗄 때까지 비우지 않는다. 창문닦이는 누르는 즉시 닦는다.
+            _shortPressAction = _heldItem.TapOnRelease ? ShortPressAction.Use : ShortPressAction.None;
+            if (!_heldItem.TapOnRelease)
                 _heldItem.TapUse();
-                _dropOnRelease = false;
-            }
         }
 
         private void UpdatePress(bool isPressed)
@@ -119,13 +120,15 @@ namespace OverCleaning.InGame
 
             if (!isPressed)
             {
-                // 뗐다. 꾹 누르기를 하던 중이면 거기서 멈출 뿐 내려놓지 않고,
-                // 짧게 눌렀다 뗀 것이면 내려놓는다. 줍기나 짧게 쓰기로 시작한
-                // 누름은 내려놓기가 아니다.
-                bool wasHoldUsing = _isHoldUsing;
                 StopHoldUse();
                 _isTrackingPress = false;
-                if (!wasHoldUsing && _dropOnRelease && _pressElapsedTime < _holdThreshold)
+                if (_pressElapsedTime >= _holdThreshold)
+                    return;
+
+                // 비우려고 누른 뒤 통에서 멀어져도 도구를 떨어뜨리지 않는다.
+                if (_shortPressAction == ShortPressAction.Use && _heldItem.CanTapUse)
+                    _heldItem.TapUse();
+                else if (_shortPressAction == ShortPressAction.Drop)
                     _heldItem.RequestDrop();
                 return;
             }

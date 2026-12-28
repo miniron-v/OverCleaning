@@ -27,6 +27,9 @@ namespace OverCleaning.InGame
 
         [Tooltip("한 판의 제한시간(초).")]
         [Min(10f)] [SerializeField] private float _roundDuration = 180f;
+        [SerializeField] private AudioClip _backgroundMusic;
+        [Range(0f, 1f)] [SerializeField] private float _musicVolume = 0.18f;
+        private AudioSource _musicSource;
         [Tooltip("시작 전 바뀐 키를 보여 주는 시간(초). 끝나기 전에는 아무도 움직이지 못한다. 마지막 1초는 바뀐 키를 보여 준다.")]
         [Min(2.5f)] [SerializeField] private float _countdownDuration = 4f;
         [Tooltip("바뀐 키를 보여 줄 때 쓰는 글자 없는 키캡 그림.")]
@@ -38,8 +41,7 @@ namespace OverCleaning.InGame
         [SerializeField] private DustField _dustField;
         [Tooltip("얼룩이 있는 스테이지만 지정한다. 비우면 먼지만으로 판정한다.")]
         [SerializeField] private GrimeField _grimeField;
-        [Tooltip("빗자루로 모은 먼지 뭉치들. 지정하면 쓰레기통에 쏟아야 끝난 것으로 친다.")]
-        [SerializeField] private DustClump[] _dustClumps = new DustClump[0];
+        private Broom[] _brooms;
         [SerializeField] private GameScreen _gameScreen;
         [SerializeField] private RoundTimerBar _timerBar;
         [SerializeField] private TimeUpBanner _timeUpBanner;
@@ -69,6 +71,12 @@ namespace OverCleaning.InGame
         public static bool IsMovementLocked =>
             _current != null && _current.IsSpawned && _current.State == RoundState.Countdown;
 
+        internal static bool HasEnded => _current != null && _current.IsSpawned &&
+            (_current.State == RoundState.Cleared || _current.State == RoundState.Failed);
+
+        private int _nextKey;
+        private int _lastTick;
+
         /// <summary>서버에서만 쓴다. 결과 화면을 닫고 대기방으로 돌아갈 시각.</summary>
         private double _returnTime;
 
@@ -86,6 +94,9 @@ namespace OverCleaning.InGame
         public override void OnNetworkSpawn()
         {
             _current = this;
+            _brooms = FindObjectsByType<Broom>();
+            _nextKey = 0;
+            _lastTick = 6;
             // 처음에는 카운트다운이 끝나는 시각을 담는다. 플레이로 넘어갈 때 제한시간으로 바뀐다.
             if (IsServer)
                 _endTime.Value = NetworkManager.ServerTime.Time + _countdownDuration;
@@ -99,6 +110,8 @@ namespace OverCleaning.InGame
             if (_current == this)
                 _current = null;
             _state.OnValueChanged -= OnStateChanged;
+            if (_musicSource != null)
+                _musicSource.Stop();
         }
 
         /// <summary>
@@ -108,8 +121,23 @@ namespace OverCleaning.InGame
         private void OnStateChanged(int previous, int current)
         {
             RoundState state = (RoundState)current;
+            if (state == RoundState.Playing)
+            {
+                SoundEffects.Play(Sound.RoundStart);
+                if (_backgroundMusic != null)
+                {
+                    if (_musicSource == null)
+                        _musicSource = gameObject.AddComponent<AudioSource>();
+                    _musicSource.playOnAwake = false;
+                    _musicSource.loop = true;
+                    _musicSource.clip = _backgroundMusic;
+                    _musicSource.volume = 0f;
+                    _musicSource.Play();
+                }
+            }
             if (state != RoundState.Cleared && state != RoundState.Failed)
                 return;
+            SoundEffects.Play(state == RoundState.Cleared ? Sound.RoundClear : Sound.TimeUp, volume: 0.75f);
             BlockLocalInput();
             if (state != RoundState.Failed)
                 return;
@@ -141,6 +169,8 @@ namespace OverCleaning.InGame
                 return;
 
             UpdateHud();
+            UpdateCountdownSounds();
+            UpdateMusic();
             if (!IsServer)
                 return;
 
@@ -187,21 +217,21 @@ namespace OverCleaning.InGame
             if (_grimeField != null && (!_grimeField.IsBuilt || _grimeField.RemainingCount > 0))
                 return false;
             // 쓸어 모으기만 한 먼지는 아직 치운 것이 아니다. 쓰레기통에 쏟아야 끝난다.
-            if (RemainingClumpDust > 0)
+            if (RemainingPanDust > 0)
                 return false;
             return true;
         }
 
-        /// <summary>뭉친 먼지들에 남아 있는 먼지 수의 합.</summary>
-        private int RemainingClumpDust
+        /// <summary>쓰레받기에 남아 있는 먼지 수의 합.</summary>
+        private int RemainingPanDust
         {
             get
             {
                 int total = 0;
-                foreach (DustClump clump in _dustClumps)
+                foreach (Broom broom in _brooms)
                 {
-                    if (clump != null)
-                        total += clump.StoredDustCount;
+                    if (broom != null)
+                        total += broom.StoredDustCount;
                 }
 
                 return total;
@@ -219,8 +249,8 @@ namespace OverCleaning.InGame
                 _dustField.AddRemainingByOrigin(leftovers);
             if (_grimeField != null)
                 _grimeField.AddRemainingByKind(leftovers);
-            if (RemainingClumpDust > 0)
-                leftovers["Clump"] = RemainingClumpDust;
+            if (RemainingPanDust > 0)
+                leftovers["Clump"] = RemainingPanDust;
             return leftovers;
         }
 
@@ -264,9 +294,48 @@ namespace OverCleaning.InGame
             Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             if (State == RoundState.Countdown)
                 DrawCountdown();
-            else if (State != RoundState.Playing && !IsShowingTimeUp)
+            else if (State != RoundState.Playing && !IsShowingTimeUp && !HasReview)
                 DrawResultDashboard();
             GUI.matrix = previousMatrix;
+        }
+
+        private void UpdateMusic()
+        {
+            if (_musicSource == null || !_musicSource.isPlaying)
+                return;
+
+            // 마지막 5초의 시계 소리에 자리를 내주고 결과가 나오면 빠르게 잦아든다.
+            float scaledVolume = _musicVolume * SoundSettings.MusicVolume;
+            float target = RemainingSeconds <= 5.5 ? scaledVolume * 0.5f : scaledVolume;
+            if (State != RoundState.Playing)
+                target = 0f;
+            float speed = target < _musicSource.volume ? 0.8f : 0.28f;
+            _musicSource.volume = Mathf.MoveTowards(_musicSource.volume, target, speed * Time.unscaledDeltaTime);
+            if (State != RoundState.Playing && _musicSource.volume == 0f)
+                _musicSource.Stop();
+        }
+
+        // OnGUI는 한 프레임에도 여러 번 호출되므로 시간에 따른 소리는 Update에서 낸다.
+        private void UpdateCountdownSounds()
+        {
+            if (State == RoundState.Countdown)
+            {
+                float elapsed = _countdownDuration - (float)RemainingSeconds;
+                while (_nextKey < KeyReveal.DefaultKeys.Length && elapsed >= KeyReveal.StopTime(_nextKey, _countdownDuration))
+                {
+                    SoundEffects.Play(Sound.KeyStop, volume: 0.5f);
+                    _nextKey++;
+                }
+            }
+            else if (State == RoundState.Playing)
+            {
+                int seconds = Mathf.CeilToInt((float)RemainingSeconds);
+                if (seconds > 0 && seconds < _lastTick)
+                {
+                    SoundEffects.Play(Sound.ClockTick, volume: 0.42f);
+                    _lastTick = seconds;
+                }
+            }
         }
 
         /// <summary>시간이 다한 뒤 결과 대신 '체크인!'을 보여 주는 동안 참이다.</summary>
@@ -347,14 +416,11 @@ namespace OverCleaning.InGame
                     parts.Add($"먼지 {_dustField.RemainingDustCount}");
                 if (_grimeField != null)
                     parts.Add($"얼룩 {_grimeField.RemainingCount}");
-                if (RemainingClumpDust > 0)
-                    parts.Add($"뭉친 먼지 {RemainingClumpDust}");
+                if (RemainingPanDust > 0)
+                    parts.Add($"쓰레받기 먼지 {RemainingPanDust}");
                 return string.Join("   |   ", parts);
             }
         }
-
-        /// <summary>리뷰 카드가 화면 위쪽 절반을 쓰므로, 결과판은 가운데에서 이만큼 아래부터 그린다.</summary>
-        private const float BelowReviewGap = 16f;
 
         private void DrawResultDashboard()
         {
@@ -364,9 +430,7 @@ namespace OverCleaning.InGame
 
             float height = 158f + scores.Length * 26f;
             float panelLeft = (HudStyle.VirtualScreen.x - width) * 0.5f;
-            float panelTop = HasReview
-                ? HudStyle.VirtualScreen.y * 0.5f + BelowReviewGap
-                : (HudStyle.VirtualScreen.y - height) * 0.5f;
+            float panelTop = (HudStyle.VirtualScreen.y - height) * 0.5f;
             HudStyle.Panel(new Rect(panelLeft, panelTop, width, height));
 
             bool cleared = State == RoundState.Cleared;

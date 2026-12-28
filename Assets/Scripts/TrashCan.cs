@@ -10,7 +10,7 @@ namespace OverCleaning.InGame
     /// 들고 옮길 수 있다. 드는 동안에는 먼지를 받지 않는다.
     /// 청소기를 쥔 손과 쓰레기통을 든 손이 같아서, 들고 다니며 버릴 수는 없다.
     ///
-    /// 계속 밀고 있으면 넘어지고 모아둔 먼지가 쏟아진다. 넘어진 동안에는 먼지를 받지 못하고,
+    /// 계속 밀면 넘어지며 쓰레받기로 담은 먼지를 제외한 나머지만 쏟아진다. 넘어진 동안에는 먼지를 받지 못하고,
     /// 상호작용으로 다시 세워야 한다.
     /// </summary>
     public sealed class TrashCan : CarriableItem
@@ -39,6 +39,7 @@ namespace OverCleaning.InGame
         private float _gulpStrength;
 
         private readonly NetworkVariable<int> _receivedDust = new NetworkVariable<int>();
+        private int _spillableDust;
 
         /// <summary>서버가 정한다. 넘어져 있는지와 어느 쪽으로 넘어졌는지.</summary>
         private readonly NetworkVariable<bool> _isTippedOver = new NetworkVariable<bool>();
@@ -129,11 +130,13 @@ namespace OverCleaning.InGame
         }
 
         /// <summary>먼지를 받아 쌓는다. 서버에서만 통한다.</summary>
-        public bool TryReceiveDust(Vector3 position, Rigidbody playerBody, int amount)
+        public bool TryReceiveDust(Vector3 position, Rigidbody playerBody, int amount, bool fromDustpan = false)
         {
             if (!IsServer || amount <= 0 || !CanReceiveDust(position, playerBody))
                 return false;
             _receivedDust.Value += amount;
+            if (!fromDustpan)
+                _spillableDust += amount;
             return true;
         }
 
@@ -147,6 +150,7 @@ namespace OverCleaning.InGame
                 return;
             _gulpTime = Time.time;
             _gulpStrength = 0.1f;
+            SoundEffects.Play(Sound.Gulp, MouthPosition, 0.35f);
             CartoonEffects.PuffRing(MouthPosition, 3, 0.2f, new Vector2(1.2f, 1.2f), 0.16f, 0.4f);
         }
 
@@ -155,6 +159,7 @@ namespace OverCleaning.InGame
         {
             _gulpTime = Time.time;
             _gulpStrength = 0.26f;
+            SoundEffects.Play(Sound.BigGulp, MouthPosition);
             CartoonEffects.PuffRing(MouthPosition, 10, 0.2f, new Vector2(3f, 2.2f), 0.3f, 0.5f);
             CartoonEffects.StarBurst(MouthPosition, 8, new Vector2(1.4f, 4f));
         }
@@ -243,6 +248,7 @@ namespace OverCleaning.InGame
 
         private void OnTippedOverChanged(bool previousValue, bool newValue)
         {
+            SoundEffects.Play(newValue ? Sound.BinTip : Sound.BinStand, transform.position);
             _tipOverRequested = newValue;
             _pushElapsedTime = 0f;
 
@@ -283,11 +289,12 @@ namespace OverCleaning.InGame
         /// <summary>서버에서만 불린다. 모아둔 먼지를 쏟아 바닥에 되돌린다.</summary>
         private void SpillReceivedDust()
         {
-            int spillCount = _receivedDust.Value;
+            int spillCount = _spillableDust;
             if (spillCount <= 0)
                 return;
 
-            _receivedDust.Value = 0;
+            _receivedDust.Value -= spillCount;
+            _spillableDust = 0;
             if (_dustField == null)
                 return;
 

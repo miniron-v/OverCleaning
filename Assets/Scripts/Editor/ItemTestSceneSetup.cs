@@ -290,15 +290,14 @@ namespace OverCleaning.EditorTools
         {
             GameObject mop = Place("Mop", new Vector3(12f, 0f, 6f));
             GameObject wiper = Place("Window Wiper", new Vector3(20f, 0f, 6f));
-            GameObject broom = Place("Broom", new Vector3(28f, 0f, 6f));
+            GameObject broom = Place(CleaningPrefabs.BroomAndDustpan, new Vector3(28f, 0f, 6f));
             Place("Sofa", new Vector3(36f, 0f, 7f));
             CleaningPrefabs.SetReference(mop.GetComponent<Wiper>(), "_grimeField", grimeField);
             CleaningPrefabs.SetReference(wiper.GetComponent<Wiper>(), "_grimeField", grimeField);
             CleaningPrefabs.SetReference(broom.GetComponent<Broom>(), "_dustField", dustField);
 
             TrashCan trashCan = Object.FindAnyObjectByType<TrashCan>();
-            DustClump[] clumps = CleaningPrefabs.EnsureDustClumps(new Vector3(29f, 0f, 7.5f), trashCan, dustField);
-            CleaningPrefabs.SetReferences(broom.GetComponent<Broom>(), "_dustClumps", clumps);
+            CleaningPrefabs.SetReference(broom.GetComponent<Broom>(), "_trashCan", trashCan);
         }
 
         private static GameObject Place(string name, Vector3 position)

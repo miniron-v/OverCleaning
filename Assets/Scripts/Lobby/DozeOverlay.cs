@@ -7,7 +7,7 @@ namespace OverCleaning.Lobby
 {
     /// <summary>
     /// 소파에 앉아 쉬는 동안 입력이 없으면 캐릭터가 꾸벅꾸벅 졸고, 그만큼 화면 가장자리가 어두워지며 카메라가 다가간다.
-    /// 조금 졸다가 잠깐 깨고, 다시 잠들면 화면이 다 검어진다.
+    /// 깊이 잠들어도 화면 중앙은 가리지 않는다.
     /// 무엇이든 입력하면 어느 때든 깜짝 놀라 깨고, 다시 가만히 있으면 처음부터 되풀이한다.
     /// 내 화면에서만 보인다.
     /// </summary>
@@ -15,8 +15,6 @@ namespace OverCleaning.Lobby
     {
         [Tooltip("졸음만큼 짙어지는 가장자리 그림.")]
         [SerializeField] private Image _vignette;
-        [Tooltip("졸음만큼 화면 전체를 어둡게 덮는 검은 판. 다 잠들면 화면이 검어진다.")]
-        [SerializeField] private Image _blackout;
 
         [Header("타이밍(초)")]
         [Tooltip("입력이 없을 때 졸기 시작하기까지. 조는 모습의 타이밍은 캐릭터의 Doze 클립이 정한다.")]
@@ -81,9 +79,9 @@ namespace OverCleaning.Lobby
             _previousDrowsiness = drowsiness;
             ScreenDrowsiness = Mathf.Max(drowsiness, WakeFade());
 
-            // 비네트와 검은 판은 화면 졸음을 그대로 따라 함께 짙어지고 옅어진다.
-            SetAlpha(_vignette, ScreenDrowsiness);
-            SetAlpha(_blackout, ScreenDrowsiness);
+            _vignette.enabled = ScreenDrowsiness > 0f;
+            float alpha = ScreenDrowsiness > 0f ? Mathf.Pow(ScreenDrowsiness, 0.75f) : 0f;
+            _vignette.color = new Color(0f, 0f, 0f, alpha);
         }
 
         private void StartWakeFade()
@@ -110,14 +108,6 @@ namespace OverCleaning.Lobby
                                       mouse.scroll.ReadValue() != Vector2.zero ||
                                       mouse.leftButton.isPressed || mouse.rightButton.isPressed ||
                                       mouse.middleButton.isPressed));
-        }
-
-        private static void SetAlpha(Image image, float alpha)
-        {
-            image.enabled = alpha > 0f;
-            Color color = image.color;
-            color.a = alpha;
-            image.color = color;
         }
     }
 }

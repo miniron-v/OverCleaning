@@ -35,6 +35,8 @@ namespace OverCleaning.Lobby
         private void Awake()
         {
             _panelRoot.SetActive(false);
+            SoundEffects.BindButtons(_floorButtons);
+            SoundEffects.BindButtons(_openButton, _closeButton);
             for (int index = 0; index < _floorButtons.Length; index++)
             {
                 int floor = index;
@@ -91,7 +93,10 @@ namespace OverCleaning.Lobby
         private static bool ReadKey(KeyControl key, Button button)
         {
             if (key.wasPressedThisFrame)
+            {
+                SoundEffects.PlayButton();
                 button.targetGraphic.CrossFadeColor(button.colors.pressedColor, 0f, true, true);
+            }
             else if (key.wasReleasedThisFrame)
                 button.targetGraphic.CrossFadeColor(button.colors.normalColor, button.colors.fadeDuration, true, true);
             return key.wasPressedThisFrame;

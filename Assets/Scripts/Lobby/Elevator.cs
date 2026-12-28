@@ -125,11 +125,23 @@ namespace OverCleaning.Lobby
             _carRest = _car.position;
         }
 
+        public override void OnNetworkSpawn() => _doorsOpen.OnValueChanged += OnDoorsChanged;
+
+        public override void OnNetworkDespawn() => _doorsOpen.OnValueChanged -= OnDoorsChanged;
+
+        private void OnDoorsChanged(bool previous, bool open)
+        {
+            SoundEffects.Play(open ? Sound.ElevatorOpen : Sound.ElevatorClose, _floors[CurrentFloor].DoorLeft.position);
+        }
+
         /// <summary>바깥 버튼. 그 층으로 부른다.</summary>
         public void Call(int floor)
         {
             if (IsSpawned)
+            {
+                SoundEffects.PlayButton();
                 CallRpc(floor);
+            }
         }
 
         /// <summary>칸 안 층 버튼. 등록되어 있지 않으면 등록하고, 등록되어 있으면 취소한다.</summary>

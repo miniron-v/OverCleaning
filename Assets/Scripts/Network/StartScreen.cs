@@ -32,6 +32,7 @@ namespace OverCleaning.Network
 
         private void Awake()
         {
+            SoundEffects.BindButtons(_createRoomButton, _joinRoomButton, _retryButton, _confirmJoinButton, _cancelJoinButton);
             _createRoomButton.onClick.AddListener(() => _ = CreateRoomAsync());
             _joinRoomButton.onClick.AddListener(OpenJoinPanel);
             _retryButton.onClick.AddListener(() => _ = SignInAsync());

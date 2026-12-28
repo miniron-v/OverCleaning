@@ -25,7 +25,14 @@ namespace OverCleaning.InGame
 
         private const float RunLean = 7f;
 
+        private static readonly Sound[] Footsteps =
+        {
+            Sound.StepLeft, Sound.StepRight, Sound.StepLeftSoft,
+            Sound.StepRightFirm, Sound.StepLeftFirm, Sound.StepRightSoft,
+        };
+
         private const float SnoreInterval = 0.9f;
+        private const float SnoreSoundInterval = 2.4f;
         private const float SnoreDrowsiness = 0.25f;
 
         [Tooltip("Model과 캐릭터 모델 사이의 축. 발이 기준점이다.")]
@@ -44,6 +51,7 @@ namespace OverCleaning.InGame
         private bool _hasLanded = true;
         private float _nextTrailTime;
         private float _nextSnoreTime;
+        private float _nextSnoreSoundTime;
 
         private void Awake() => _facing = GetComponent<PlayerModelFacing>();
 
@@ -60,6 +68,7 @@ namespace OverCleaning.InGame
             direction.y = 0f;
             direction = direction.sqrMagnitude > 0.000001f ? direction.normalized : -_facing.Forward;
             BeginFall(CrashDuration, CrashLandTime, false);
+            SoundEffects.Play(Sound.Crash, transform.position, 0.82f, 0.25f);
             _facing.PlayCrash(direction);
 
             // 둘이 부딪치면 저마다 상대와 맞닿은 쪽에서 반씩 터뜨린다.
@@ -72,6 +81,7 @@ namespace OverCleaning.InGame
         public void PlaySlip()
         {
             BeginFall(SlipDuration, SlipLandTime, true);
+            SoundEffects.Play(Sound.Slip, transform.position);
             _facing.PlaySlip();
             CartoonEffects.PuffRing(transform.position + Vector3.up * 0.1f, 5, 0.1f, new Vector2(2.2f, 1.2f), 0.24f, 0.4f);
         }
@@ -105,7 +115,7 @@ namespace OverCleaning.InGame
             if (isFalling)
                 UpdateFall(sinceFall);
             else if (!_facing.IsAttached)
-                UpdateSteps(isRunning);
+                UpdateSteps(isRunning, delta.magnitude);
             _wasWalking = isRunning;
             UpdateSnore();
 
@@ -115,13 +125,20 @@ namespace OverCleaning.InGame
             _body.localRotation = Quaternion.AngleAxis(localLean.magnitude, Vector3.Cross(Vector3.up, localLean));
         }
 
-        private void UpdateSteps(bool isRunning)
+        private void UpdateSteps(bool isRunning, float distance)
         {
             if (_wasWalking && !isRunning)
                 PuffStop();
             int step = isRunning ? _facing.StepIndex : -1;
             if (step >= 0 && step != _previousStep)
+            {
+                float speed = Time.deltaTime > 0f ? distance / Time.deltaTime : 0f;
+                float volume = Mathf.Lerp(0.07f, 0.125f, speed / 5f);
+                if (!_facing.IsOwner)
+                    volume *= 0.6f;
+                SoundEffects.Play(Footsteps[step % Footsteps.Length], transform.position, volume);
                 PuffStep(step % 2 == 0 ? -0.14f : 0.14f);
+            }
             _previousStep = step;
         }
 
@@ -131,6 +148,7 @@ namespace OverCleaning.InGame
             if (!_hasLanded && time >= _landTime)
             {
                 _hasLanded = true;
+                SoundEffects.Play(Sound.Land, transform.position, 0.55f, 0.16f);
                 CartoonEffects.PuffRing(transform.position + Vector3.up * 0.1f, 8, 0.15f, new Vector2(3f, 0.5f), 0.28f, 0.45f);
                 if (_isSlipping)
                     CartoonEffects.StarBurst(transform.position + Vector3.up * 0.4f, 4, new Vector2(2f, 2.4f));
@@ -150,6 +168,11 @@ namespace OverCleaning.InGame
             if (drowsiness < SnoreDrowsiness || Time.time < _nextSnoreTime)
                 return;
             _nextSnoreTime = Time.time + SnoreInterval;
+            if (Time.time >= _nextSnoreSoundTime)
+            {
+                _nextSnoreSoundTime = Time.time + SnoreSoundInterval;
+                SoundEffects.Play(Sound.Snore, transform.position, 0.24f * drowsiness, 1.5f);
+            }
             CartoonEffects.Snore(_facing.HeadPosition + Vector3.up * 0.45f, Mathf.Lerp(0.16f, 0.32f, drowsiness));
         }
 
@@ -164,6 +187,9 @@ namespace OverCleaning.InGame
         /// <summary>급히 멈추면 앞쪽으로 연기가 밀려난다.</summary>
         private void PuffStop()
         {
+            // 스폰 직후 위치 보정만 일어난 경우에는 발을 디디지 않았다.
+            if (_previousStep >= 0)
+                SoundEffects.Play(Sound.Scuff, transform.position, _facing.IsOwner ? 0.075f : 0.045f, 0.2f);
             Vector3 sideways = Vector3.Cross(Vector3.up, _moveDirection);
             for (int index = -2; index <= 2; index++)
             {

@@ -14,9 +14,6 @@ public class PlayerMovement : MonoBehaviour
     /// <summary>이동 속도 배율. 무거운 물건을 들면 ItemCarrier가 낮춰 준다.</summary>
     public float SpeedMultiplier { get; set; } = 1f;
 
-    /// <summary>함께 드는 물건이 거는 속도 배율. 든 물건 배율과 별개로 곱해진다.</summary>
-    public float CoopSpeedMultiplier { get; set; } = 1f;
-
     [Tooltip("물웅덩이 위에서 미끄러지는 정도. 작을수록 빙판처럼 늦게 서고 늦게 출발한다.")]
     [Min(0.5f)] [SerializeField] private float _slipSharpness = 2.2f;
 
@@ -113,7 +110,7 @@ public class PlayerMovement : MonoBehaviour
         // 시작 전 카운트다운 동안은 모두 제자리에 묶인다.
         Vector2 input = OverCleaning.InGame.GameRound.IsMovementLocked ? Vector2.zero : MoveInput;
         Vector3 movement = new Vector3(input.x, 0f, input.y) *
-            (_moveSpeed * SpeedMultiplier * CoopSpeedMultiplier);
+            (_moveSpeed * SpeedMultiplier);
         if (input.sqrMagnitude > 0f)
             FacingDirection = new Vector3(input.x, 0f, input.y).normalized;
 

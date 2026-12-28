@@ -962,7 +962,7 @@ MonoBehaviour:
   _trailSpeed: 6
   _shakeStart: 2
   _shakeEnd: 9
-  _vignetteStart: 0.25
+  _vignetteStart: 0.35
   _vignetteEnd: 0.65
   _noticeDuration: 2.4
   _noticeFadeDuration: 0.4
