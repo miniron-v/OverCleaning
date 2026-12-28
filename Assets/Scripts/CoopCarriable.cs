@@ -6,19 +6,8 @@ using UnityEngine;
 namespace OverCleaning.InGame
 {
     /// <summary>
-    /// 여럿이 함께 들어야 하는 무거운 물건. 정한 인원이 다 잡기 전에는 꿈쩍도 하지 않고,
-    /// 다 잡으면 살짝 떠올라 잡은 사람들의 가운데를 따라간다. 한 명이라도 놓거나
-    /// 멀어지면 그 자리에 내려앉는다.
-    ///
-    /// 자리는 서버가 옮긴다. 사람들의 위치는 이미 동기화되므로 서버가 가운데를 재서
-    /// NetworkTransform으로 내려보내면 모두 같은 모습을 본다. 한 사람에게 붙이는
-    /// CarriableItem과 달리 주인이 없어서 부모도 소유권도 바꾸지 않는다.
-    ///
-    /// 혼자 잡은 동안은 제자리에 묶인다 — 소파는 꿈쩍도 않는데 사람만 돌아다니면
-    /// 잡은 게 무의미해진다. 다 같이 들면 느린 걸음으로 함께 옮기되, 각자 잡은
-    /// 자리에서 벗어나지 못한다 — 놓기 전에는 물건과 떨어질 수 없고, 사람들만
-    /// 앞서가며 물건이 공중에 떠서 따라오는 모습이 나오지 않는다.
-    /// 제 캐릭터는 제 기기가 움직이므로 묶고 붙드는 것도 각자의 기기가 한다.
+    /// 서버는 함께 든 사람들의 입력으로만 물건을 옮긴다.
+    /// 각 기기는 자신의 캐릭터를 잡은 자리에 붙인다. 이 보정은 물건 이동에 반영하지 않는다.
     /// </summary>
     [DefaultExecutionOrder(100)] // PlayerMovement가 속도를 정한 뒤에 붙드는 보정을 한다.
     public sealed class CoopCarriable : NetworkBehaviour, IInteractable, IHighlightable
@@ -29,16 +18,14 @@ namespace OverCleaning.InGame
         [Min(0.1f)] [SerializeField] private float _holdRange = 1.6f;
         [Tooltip("들렸을 때 떠오르는 높이.")]
         [Min(0f)] [SerializeField] private float _liftHeight = 0.25f;
-        [Tooltip("가운데를 따라가는 속도. 클수록 빨리 따라붙는다.")]
+        [Tooltip("캐릭터가 잡은 자리를 따라가는 속도. 클수록 빨리 따라붙는다.")]
         [Min(0.1f)] [SerializeField] private float _followSharpness = 20f;
         [Tooltip("안내 문구에 쓸 이름.")]
         [SerializeField] private string _itemName = "소파";
         [Tooltip("일부만 잡았을 때 잡은 쪽이 들리는 각도(도). 자리는 그대로고 기울기만 바뀐다.")]
         [Min(0f)] [SerializeField] private float _partialTiltAngle = 7f;
-        [Tooltip("다 같이 들고 옮기는 동안의 이동 속도 배율. 물건이 따라올 수 있는 만큼만 걷게 한다.")]
-        [Range(0.1f, 1f)] [SerializeField] private float _carrySpeedMultiplier = 0.55f;
-        [Tooltip("든 동안 잡은 자리에서 벗어날 수 있는 거리. 작을수록 딱 붙는다.")]
-        [Min(0.05f)] [SerializeField] private float _tetherRadius = 0.06f;
+        [Tooltip("함께 든 사람들이 같은 방향으로 걸을 때의 속도.")]
+        [Min(0f)] [SerializeField] private float _carrySpeed = 2.75f;
         [Tooltip("들려 가는 동안 막혀야 하는 벽과 장애물 레이어.")]
         [SerializeField] private LayerMask _obstacleLayers = ~0;
 
@@ -76,24 +63,12 @@ namespace OverCleaning.InGame
 
         private BoxCollider _bodyCollider;
 
-        /// <summary>서버에서만 쓴다. 내려앉을 높이·방향과, 다 잡힌 순간의 자세.</summary>
         private float _restHeight;
-        private Quaternion _restRotation = Quaternion.identity;
-        private bool _carryEngaged;
+        private Quaternion _restRotation;
+        private readonly Dictionary<ulong, Vector3> _moveInputs = new Dictionary<ulong, Vector3>();
 
-        /// <summary>
-        /// 서버에서만 쓴다. 잡은 사람들을 잇는 선을 기준 틀로 삼아, 다 잡힌 순간의
-        /// 간격과 각도를 그 틀 안에서 기억한다. 사람들이 선 채로 돌면 틀이 돌고,
-        /// 물건도 간격과 각도를 지킨 채 함께 돈다.
-        /// </summary>
-        private Quaternion _lifterAxisRotation;
-        private Vector3 _carryLocalOffset;
-        private Quaternion _carryLocalRotation;
-
-        /// <summary>이 기기에서만 쓴다. 내 캐릭터에 잡기 효과(묶임·감속·바라보기)를 걸었는지.</summary>
-        private bool _localLifting;
-
-        /// <summary>물건 기준으로 내 캐릭터가 붙어 있을 자리.</summary>
+        private Vector2 _lastInput;
+        private CapsuleCollider _localLifter;
         private Vector3 _localGrabOffset;
 
         public bool IsFullyLifted => IsSpawned && _lifterClientIds.Count >= _requiredLifters;
@@ -159,6 +134,8 @@ namespace OverCleaning.InGame
 
         private void OnLiftersChanged(NetworkListEvent<ulong> change)
         {
+            _moveInputs.Clear();
+            _lastInput = Vector2.zero;
             if (change.Type == NetworkListEvent<ulong>.EventType.Add)
                 SoundEffects.Play(IsFullyLifted ? Sound.SofaLift : Sound.PickUp, transform.position);
             else if (change.Type == NetworkListEvent<ulong>.EventType.RemoveAt)
@@ -200,22 +177,10 @@ namespace OverCleaning.InGame
 
             PruneLifters();
 
-            // 소파를 수평으로 들어 올리는 동안은 사람들이 다가와도 바닥 위치를 그대로 둔다.
-            if (IsFullyLifted && (_carryEngaged || transform.position.y >= _restHeight + _liftHeight - 0.01f))
-            {
-                FollowLifters();
-            }
-            else
-            {
-                if (_carryEngaged)
-                {
-                    // 함께 들기가 끝났다. 내려앉은 지금 방향이 새 제자리다.
-                    _carryEngaged = false;
-                    _restRotation = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
-                }
-
-                UpdateRestPose();
-            }
+            UpdateRestPose();
+            if (IsFullyLifted && transform.position.y >= _restHeight + _liftHeight - 0.01f &&
+                !GameRound.IsMovementLocked && !GameRound.HasEnded)
+                MoveFromInputs();
         }
 
         /// <summary>
@@ -278,65 +243,45 @@ namespace OverCleaning.InGame
             }
         }
 
-        /// <summary>
-        /// 다 잡힌 순간의 간격과 각도를 지키며 잡은 사람들의 가운데를 따라간다.
-        /// 간격을 지키지 않으면 잡는 순간 물건이 가운데로 튀어 오고,
-        /// 각도를 지키지 않으면 사람들이 돌아도 물건이 돌지 않는다.
-        /// </summary>
-        private void FollowLifters()
+        [Rpc(SendTo.Server)]
+        private void SetMoveInputRpc(Vector2 input, RpcParams rpcParams = default)
         {
-            Vector3 midpoint = Vector3.zero;
-            Vector3 firstLifter = Vector3.zero;
-            Vector3 lastLifter = Vector3.zero;
+            ulong sender = rpcParams.Receive.SenderClientId;
+            if (IsFullyLifted && _lifterClientIds.Contains(sender))
+                _moveInputs[sender] = Vector3.ClampMagnitude(new Vector3(input.x, 0f, input.y), 1f);
+        }
+
+        private void MoveFromInputs()
+        {
+            Vector3 sum = Vector3.zero;
             for (int index = 0; index < _lifterClientIds.Count; index++)
             {
-                Rigidbody body = FindPlayerBody(_lifterClientIds[index]);
-                if (body == null)
-                    return;
-                // 다른 기기에서는 아직 다가오는 중일 수 있어 겉면에 붙은 자리로 간격을 정한다.
-                Vector3 position = _carryEngaged ? body.position : GrabPosition(body);
-                midpoint += position;
-                if (index == 0)
-                    firstLifter = position;
-                lastLifter = position;
+                _moveInputs.TryGetValue(_lifterClientIds[index], out Vector3 input);
+                sum += input;
             }
-            midpoint /= _lifterClientIds.Count;
 
-            // 잡은 사람들을 잇는 선이 기준 틀이다. 겹쳐 서서 선이 사라지는 동안은
-            // 마지막 틀을 그대로 써서 물건이 튀지 않게 한다.
-            Vector3 axis = lastLifter - firstLifter;
+            // 같은 방향으로 밀면 직진하고, 양 끝이 서로 다르게 움직이면 중심을 축으로 돈다.
+            ulong first = _lifterClientIds[0];
+            ulong last = _lifterClientIds[_lifterClientIds.Count - 1];
+            _moveInputs.TryGetValue(first, out Vector3 firstInput);
+            _moveInputs.TryGetValue(last, out Vector3 lastInput);
+            if (sum == Vector3.zero && firstInput == lastInput)
+                return;
+
+            float step = _carrySpeed * Time.deltaTime;
+            Vector3 target = transform.position + sum * (step / _lifterClientIds.Count);
+            transform.position = ClampAgainstObstacles(transform.position, target);
+
+            Vector3 axis = FindPlayerBody(last).position - FindPlayerBody(first).position;
             axis.y = 0f;
-            bool hasAxis = axis.sqrMagnitude > 0.0001f;
-
-            if (!_carryEngaged)
+            float turn = Vector3.Cross(axis, lastInput - firstInput).y / Mathf.Max(1f, axis.sqrMagnitude);
+            if (Mathf.Abs(turn) > 0.0001f)
             {
-                _carryEngaged = true;
-                _lifterAxisRotation = hasAxis
-                    ? Quaternion.LookRotation(axis, Vector3.up)
-                    : Quaternion.identity;
-                Quaternion inverseAxis = Quaternion.Inverse(_lifterAxisRotation);
-                Vector3 offset = transform.position - midpoint;
-                offset.y = 0f;
-                _carryLocalOffset = inverseAxis * offset;
-                // 일부만 잡아 기울어 있던 자세가 아니라 반듯한 제 자세 기준으로 든다.
-                // 다 잡히면 기운 채 올라가지 않고 수평으로 펴지며 떠오른다.
-                _carryLocalRotation = inverseAxis * _restRotation;
+                Quaternion rotation = Quaternion.AngleAxis(turn * step * Mathf.Rad2Deg, Vector3.up);
+                _restRotation = rotation * _restRotation;
+                transform.rotation = _restRotation;
+                ResolvePenetration();
             }
-            else if (hasAxis)
-            {
-                _lifterAxisRotation = Quaternion.LookRotation(axis, Vector3.up);
-            }
-
-            Vector3 target = midpoint + _lifterAxisRotation * _carryLocalOffset;
-            target.y = _restHeight + _liftHeight;
-            float alpha = 1f - Mathf.Exp(-_followSharpness * Time.deltaTime);
-            Vector3 desired = Vector3.Lerp(transform.position, target, alpha);
-            transform.position = ClampAgainstObstacles(transform.position, desired);
-            transform.rotation = Quaternion.Slerp(
-                transform.rotation, _lifterAxisRotation * _carryLocalRotation, alpha);
-
-            // 들고 돌린 모서리만 벽에서 빼낸다. 내려둔 소파는 사람이 닿아도 움직이지 않는다.
-            ResolvePenetration();
         }
 
         private readonly RaycastHit[] _castBuffer = new RaycastHit[8];
@@ -354,13 +299,31 @@ namespace OverCleaning.InGame
                 return to;
 
             Vector3 scale = transform.lossyScale;
-            Vector3 halfExtents = Vector3.Scale(_bodyCollider.size, scale) * 0.45f;
+            Vector3 halfExtents = Vector3.Scale(_bodyCollider.size, scale) * 0.5f;
             Vector3 center = from + transform.rotation *
                 Vector3.Scale(_bodyCollider.center, scale);
             Vector3 direction = displacement / distance;
             int count = Physics.BoxCastNonAlloc(center, halfExtents, direction, _castBuffer,
                 transform.rotation, distance, _obstacleLayers, QueryTriggerInteraction.Ignore);
-            float allowed = distance;
+            float allowed = AllowedDistance(count, distance);
+
+            // 앞에서 당기는 사람과 벽 사이에도 설 자리를 남긴다.
+            for (int index = 0; index < _lifterClientIds.Count && allowed > 0f; index++)
+            {
+                Rigidbody body = FindPlayerBody(_lifterClientIds[index]);
+                CapsuleCollider capsule = body.GetComponent<CapsuleCollider>();
+                Vector3 middle = body.position + capsule.center;
+                Vector3 end = Vector3.up * (capsule.height * 0.5f - capsule.radius);
+                count = Physics.CapsuleCastNonAlloc(middle - end, middle + end, capsule.radius - 0.01f,
+                    direction, _castBuffer, allowed, _obstacleLayers, QueryTriggerInteraction.Ignore);
+                allowed = AllowedDistance(count, allowed);
+            }
+
+            return from + direction * allowed;
+        }
+
+        private float AllowedDistance(int count, float allowed)
+        {
             for (int index = 0; index < count; index++)
             {
                 Collider hit = _castBuffer[index].collider;
@@ -369,7 +332,7 @@ namespace OverCleaning.InGame
                 allowed = Mathf.Min(allowed, Mathf.Max(0f, _castBuffer[index].distance - 0.02f));
             }
 
-            return from + direction * allowed;
+            return allowed;
         }
 
         private readonly Collider[] _overlapBuffer = new Collider[8];
@@ -412,89 +375,70 @@ namespace OverCleaning.InGame
             if (body == null)
                 return false;
             NetworkObject player = body.GetComponent<NetworkObject>();
-            return player != null && _lifterClientIds.Contains(player.OwnerClientId);
+            return player != null && player.IsPlayerObject && _lifterClientIds.Contains(player.OwnerClientId);
         }
 
-        /// <summary>
-        /// 잡은 동안 내 캐릭터에 잡기 효과를 건다. 혼자 잡으면 제자리에 묶이고,
-        /// 다 같이 들면 느린 걸음으로 함께 옮긴다. 잡는 내내 물건 쪽을 바라본다.
-        /// 놓거나 잡기가 풀리면(밀려남, 끊김 포함) 바로 모두 풀어 준다.
-        /// </summary>
         private void FixedUpdate()
         {
-            bool lifting = IsLocalPlayerLifting;
-            if (!lifting && !_localLifting)
+            if (!IsLocalPlayerLifting)
+            {
+                ReleaseLocalLifter();
                 return;
+            }
 
             Rigidbody body = LocalPlayerBody;
-            PlayerMovement movement = body != null ? body.GetComponent<PlayerMovement>() : null;
-            if (movement == null)
+            if (body == null)
                 return;
 
-            if (lifting && !_localLifting)
+            PlayerMovement movement = body.GetComponent<PlayerMovement>();
+            Quaternion yaw = Quaternion.Euler(0f, transform.eulerAngles.y, 0f);
+            if (_localLifter == null)
             {
-                _localGrabOffset = transform.InverseTransformPoint(GrabPosition(body));
-                _localGrabOffset.y = _bodyCollider.center.y;
+                _localLifter = body.GetComponent<CapsuleCollider>();
+                // 한쪽만 들려 기울어진 상태에서도 수평인 소파의 표면을 기준으로 잡는다.
+                Vector3 local = Quaternion.Inverse(yaw) * (body.position - transform.position);
+                Vector3 center = Vector3.Scale(_bodyCollider.center, transform.lossyScale);
+                Vector3 size = Vector3.Scale(_bodyCollider.size, transform.lossyScale);
+                local.y = center.y;
+                Vector3 surface = new Bounds(center, size).ClosestPoint(local);
+                float clearance = _localLifter.radius + _localLifter.contactOffset + _bodyCollider.contactOffset;
+                _localGrabOffset = surface + (local - surface).normalized * clearance;
+                Physics.IgnoreCollision(_localLifter, _bodyCollider, true);
+                movement.SetLocked(this, true);
             }
-            _localLifting = lifting;
-            // 잠금은 기절·차와 같은 이유별 잠금을 쓴다. 서로의 잠금을 풀지 않는다.
-            // 물건을 바라보는 것은 PlayerModelFacing이 동기화된 잡기 목록에서 스스로 읽는다.
-            movement.SetLocked(this, lifting && !IsFullyLifted);
-            movement.CoopSpeedMultiplier = lifting && IsFullyLifted ? _carrySpeedMultiplier : 1f;
 
-            if (lifting && !movement.IsLockedExcept(this))
-                UpdateTether(body);
-        }
+            bool blocked = movement.IsLockedExcept(this);
+            Vector2 input = IsFullyLifted && !blocked ? movement.MoveInput : Vector2.zero;
+            if (input != _lastInput)
+            {
+                _lastInput = input;
+                SetMoveInputRpc(input);
+            }
 
-        private Vector3 GrabPosition(Rigidbody body)
-        {
-            Vector3 hand = body.position + Vector3.up * 0.5f;
-            Vector3 surface = _bodyCollider.ClosestPoint(hand);
-            Vector3 away = hand - surface;
-            away.y = 0f;
-            CapsuleCollider capsule = body.GetComponent<CapsuleCollider>();
-            float clearance = capsule.radius + capsule.contactOffset + _bodyCollider.contactOffset;
-            return surface + away.normalized * clearance;
-        }
-
-        private void UpdateTether(Rigidbody body)
-        {
-            const float pullSharpness = 25f;
-            const float maxPullSpeed = 5f;
-            Vector3 offset = body.position - transform.TransformPoint(_localGrabOffset);
+            if (blocked || body.isKinematic)
+                return;
+            Vector3 offset = transform.position + yaw * _localGrabOffset - body.position;
             offset.y = 0f;
-            if (!IsFullyLifted)
-            {
-                // 혼자 잡은 동안은 걷기가 잠겨 있으므로 다가간 뒤의 정지까지 여기서 맡는다.
-                body.linearVelocity = Vector3.ClampMagnitude(-offset * pullSharpness, maxPullSpeed);
-                return;
-            }
+            body.linearVelocity = Vector3.ClampMagnitude(offset * _followSharpness, 5f);
+        }
 
-            float distance = offset.magnitude;
-            if (distance <= _tetherRadius)
+        private void ReleaseLocalLifter()
+        {
+            if (_localLifter == null)
                 return;
 
-            // 여유를 넘긴 만큼만 당겨 옆걸음과 회전, 맨 앞에서 당겨 걷는 동작을 유지한다.
-            Vector3 outward = offset / distance;
-            float pullSpeed = Mathf.Min((distance - _tetherRadius) * pullSharpness, maxPullSpeed);
-            body.linearVelocity -= outward * pullSpeed;
+            Physics.IgnoreCollision(_localLifter, _bodyCollider, false);
+            _localLifter.GetComponent<PlayerMovement>().SetLocked(this, false);
+            _localLifter = null;
+            _lastInput = Vector2.zero;
         }
 
         public override void OnNetworkDespawn()
         {
             Active.Remove(this);
             _lifterClientIds.OnListChanged -= OnLiftersChanged;
-
-            // 판이 끝나며 사라져도 효과가 걸린 채 남지 않게 풀어 둔다.
-            if (!_localLifting)
-                return;
-            _localLifting = false;
-            Rigidbody body = LocalPlayerBody;
-            PlayerMovement movement = body != null ? body.GetComponent<PlayerMovement>() : null;
-            if (movement == null)
-                return;
-            movement.SetLocked(this, false);
-            movement.CoopSpeedMultiplier = 1f;
+            _moveInputs.Clear();
+            ReleaseLocalLifter();
         }
 
         private static Rigidbody LocalPlayerBody
