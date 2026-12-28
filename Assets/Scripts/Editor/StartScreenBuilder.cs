@@ -15,6 +15,10 @@ namespace OverCleaning.EditorTools
     /// </summary>
     public static class StartScreenBuilder
     {
+        private static readonly Color Ink = new Color(0.13f, 0.11f, 0.09f, 1f);
+        private static readonly Color PaperColor = new Color(0.97f, 0.94f, 0.86f, 1f);
+        private static readonly Color FadedInk = new Color(0.13f, 0.11f, 0.09f, 0.35f);
+
         [MenuItem("OverCleaning/Build Start Screen UI")]
         public static void Build()
         {
@@ -30,27 +34,11 @@ namespace OverCleaning.EditorTools
                 return;
 
             Canvas canvas = UIBuilder.CreateCanvas();
-
-            RectTransform panel = UIBuilder.CreatePanel(canvas.transform, "StartPanel", 760f,
-                UIBuilder.PanelBackground);
-            UIBuilder.CreateLabel(panel, "Title", "OverCleaning", 72f, 96f);
-            TMP_Text message = UIBuilder.CreateLabel(panel, "Message", "서버에 연결하는 중...", 32f, 48f);
-            TMP_InputField nicknameField = UIBuilder.CreateInputField(panel, "NicknameField",
-                "닉네임을 입력하세요", 12);
-            Button createButton = UIBuilder.CreateButton(panel, "CreateRoomButton", "방 만들기");
-            Button joinButton = UIBuilder.CreateButton(panel, "JoinRoomButton", "방 참가하기");
-            Button retryButton = UIBuilder.CreateButton(panel, "RetryButton", "다시 시도");
-            retryButton.gameObject.SetActive(false);
-
-            // 방 코드 입력은 참가를 누른 뒤에만 보여준다.
-            GameObject joinPanel = CreateJoinPanel(canvas.transform,
-                out TMP_InputField roomCodeField, out Button confirmButton, out Button cancelButton);
-            joinPanel.SetActive(false);
-
+            // 어떤 비율에서도 1920x1080 영역이 모두 보이게 한다. 남는 쪽은 배경 그림과 종이가 채운다.
+            canvas.GetComponent<CanvasScaler>().screenMatchMode = CanvasScaler.ScreenMatchMode.Expand;
+            CreateScreen(canvas.transform, startScreen);
             UIBuilder.CreateEventSystem();
             CreateNetworkManager();
-            AssignReferences(startScreen, nicknameField, roomCodeField, message,
-                createButton, joinButton, retryButton, joinPanel, confirmButton, cancelButton);
 
             Undo.RegisterCreatedObjectUndo(canvas.gameObject, "Build Start Screen UI");
             EditorSceneManager.MarkSceneDirty(startScreen.gameObject.scene);
@@ -58,27 +46,364 @@ namespace OverCleaning.EditorTools
             Debug.Log("시작 화면 UI를 생성했습니다. 씬을 저장하세요.");
         }
 
-        /// <summary>
-        /// 방 코드를 입력받는 겹침 화면. 뒤쪽 버튼이 눌리지 않도록 화면 전체를 덮는다.
-        /// </summary>
-        private static GameObject CreateJoinPanel(Transform parent, out TMP_InputField roomCodeField,
-            out Button confirmButton, out Button cancelButton)
+        private static void CreateScreen(Transform canvas, StartScreen startScreen)
         {
-            GameObject overlay = new GameObject("JoinRoomOverlay", typeof(Image));
-            overlay.transform.SetParent(parent, false);
-            overlay.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.75f);
-            UIBuilder.Stretch(overlay.GetComponent<RectTransform>(), Vector2.zero, Vector2.zero);
+            CreateTitleArt(canvas);
+            CreateContract(canvas, startScreen);
+        }
 
-            // 어두운 겹침 배경 위에 올라가므로 불투명한 배경을 줘야 창처럼 보인다.
-            RectTransform panel = UIBuilder.CreatePanel(overlay.transform, "JoinRoomPanel", 700f,
-                UIBuilder.DialogBackground);
-            UIBuilder.CreateLabel(panel, "JoinTitle", "방 코드 입력", 48f, 68f);
-            roomCodeField = UIBuilder.CreateInputField(panel, "RoomCodeField", "예: ABC123", 8);
-            // 방 코드는 영문과 숫자로만 이루어진다. 대소문자는 참가할 때 맞춘다.
+        /// <summary>
+        /// 뒤에서부터 배경, 햄스터, 엘리베이터 문 순서로 겹친다.
+        /// </summary>
+        private static void CreateTitleArt(Transform parent)
+        {
+            GameObject art = CreateCover(parent, "TitleArt", typeof(TitleAnimation));
+
+            Sprite[] hamsterFrames = LoadTitleFrames("Hamster", 2);
+            Sprite[] elevatorFrames = LoadTitleFrames("Elevator", 7);
+            CreateArtLayer(art.transform, "Background", LoadSprite("Title_Background"));
+            Image hamster = CreateArtLayer(art.transform, "Hamster", hamsterFrames[0]);
+            Image elevator = CreateArtLayer(art.transform, "Elevator", elevatorFrames[0]);
+
+            SerializedObject serialized = new SerializedObject(art.GetComponent<TitleAnimation>());
+            serialized.FindProperty("_hamster").objectReferenceValue = hamster;
+            serialized.FindProperty("_elevator").objectReferenceValue = elevator;
+            AssignFrames(serialized.FindProperty("_hamsterFrames"), hamsterFrames);
+            AssignFrames(serialized.FindProperty("_elevatorFrames"), elevatorFrames);
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        /// <summary>
+        /// 화면이 잘려도 메뉴는 잘리지 않도록 그림이 아니라 화면 왼쪽 아래에 붙인다.
+        /// </summary>
+        private static void CreateTitleMenu(Transform parent, GameObject startPanel,
+            TMP_InputField nicknameField, Button backButton)
+        {
+            GameObject menu = new GameObject("TitleMenu", typeof(RectTransform), typeof(TitleMenu));
+            menu.transform.SetParent(parent, false);
+            menu.transform.SetSiblingIndex(startPanel.transform.GetSiblingIndex());
+            UIBuilder.Stretch(menu.GetComponent<RectTransform>(), Vector2.zero, Vector2.zero);
+
+            GameObject buttonRoot = new GameObject("Buttons", typeof(RectTransform));
+            buttonRoot.transform.SetParent(menu.transform, false);
+            UIBuilder.Stretch(buttonRoot.GetComponent<RectTransform>(), Vector2.zero, Vector2.zero);
+
+            SerializedObject serialized = new SerializedObject(menu.GetComponent<TitleMenu>());
+            serialized.FindProperty("_buttonRoot").objectReferenceValue = buttonRoot;
+            serialized.FindProperty("_startButton").objectReferenceValue =
+                CreateMenuButton(buttonRoot.transform, "Start", new Vector2(30f, 386f));
+            serialized.FindProperty("_optionButton").objectReferenceValue =
+                CreateMenuButton(buttonRoot.transform, "Option", new Vector2(49f, 255f));
+            serialized.FindProperty("_exitButton").objectReferenceValue =
+                CreateMenuButton(buttonRoot.transform, "Exit", new Vector2(70f, 106f));
+            serialized.FindProperty("_startPanel").objectReferenceValue = startPanel;
+            serialized.FindProperty("_nicknameField").objectReferenceValue = nicknameField;
+            serialized.FindProperty("_backButton").objectReferenceValue = backButton;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Button CreateMenuButton(Transform parent, string name, Vector2 position)
+        {
+            GameObject buttonObject = new GameObject(name, typeof(Image), typeof(Button));
+            buttonObject.transform.SetParent(parent, false);
+            Image image = buttonObject.GetComponent<Image>();
+            image.sprite = LoadSprite($"Title_Menu_{name}");
+            image.SetNativeSize();
+
+            RectTransform rect = image.rectTransform;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.zero;
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.anchoredPosition = position;
+
+            // 키 입력은 TitleMenu가 직접 읽으므로, 엔터가 두 번 처리되지 않게 기본 이동을 끈다.
+            Button button = buttonObject.GetComponent<Button>();
+            button.navigation = new Navigation { mode = Navigation.Mode.None };
+            return button;
+        }
+
+        /// <summary>
+        /// 화면 비율이 달라도 그림이 찌그러지거나 빈 곳이 생기지 않게, 16:9를 지킨 채 화면을 덮는다.
+        /// </summary>
+        private static GameObject CreateCover(Transform parent, string name, System.Type component)
+        {
+            GameObject cover = new GameObject(name, typeof(RectTransform), typeof(AspectRatioFitter), component);
+            cover.transform.SetParent(parent, false);
+            AspectRatioFitter fitter = cover.GetComponent<AspectRatioFitter>();
+            // 모드가 없을 때 넣은 비율은 에디터가 덮어쓰므로 모드를 먼저 정한다.
+            fitter.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;
+            fitter.aspectRatio = 16f / 9f;
+            return cover;
+        }
+
+        private static Image CreateArtLayer(Transform parent, string name, Sprite sprite)
+        {
+            GameObject layer = new GameObject(name, typeof(Image));
+            layer.transform.SetParent(parent, false);
+            UIBuilder.Stretch(layer.GetComponent<RectTransform>(), Vector2.zero, Vector2.zero);
+            Image image = layer.GetComponent<Image>();
+            image.sprite = sprite;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Sprite[] LoadTitleFrames(string name, int count)
+        {
+            Sprite[] frames = new Sprite[count];
+            for (int index = 0; index < count; index++)
+                frames[index] = LoadSprite($"Title_{name}_{index + 1}");
+            return frames;
+        }
+
+        private static Sprite LoadSprite(string name)
+        {
+            return AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Sprites/{name}.png");
+        }
+
+        private static void AssignFrames(SerializedProperty property, Sprite[] frames)
+        {
+            property.arraySize = frames.Length;
+            for (int index = 0; index < frames.Length; index++)
+                property.GetArrayElementAtIndex(index).objectReferenceValue = frames[index];
+        }
+
+        /// <summary>
+        /// 계약서의 서명란을 확대한 창. 화면 가운데 밑줄이 서명(닉네임), 그 위 밑줄이 소속(팀 코드)이다.
+        /// </summary>
+        private static void CreateContract(Transform canvas, StartScreen startScreen)
+        {
+            RectTransform panel = CreateRect(canvas, "StartPanel");
+            UIBuilder.Stretch(panel, Vector2.zero, Vector2.zero);
+            CreateCover(panel, "Paper", typeof(Image)).GetComponent<Image>().sprite = LoadSprite("Contract_Paper");
+
+            // 확대한 종이로 보이도록 다음 줄이 화면 아래와 양옆에서 잘린다.
+            TMP_Text nextLine = CreatePrint(panel, "NextLine",
+                "본 계약서는 두 부를 작성하여 갑과 을이 서명한 뒤 각각 한 부씩 보관하며, 서명한 날부터 효력이 생긴다.",
+                64f, new Vector2(0f, 14f), new Vector2(3200f, 90f));
+            nextLine.color = FadedInk;
+            nextLine.rectTransform.anchorMin = new Vector2(0.5f, 0f);
+            nextLine.rectTransform.anchorMax = new Vector2(0.5f, 0f);
+
+            CreatePrint(panel, "Agreement", "위 내용에 동의하며 아래에 서명합니다.", 48f,
+                new Vector2(0f, 365f), new Vector2(1200f, 80f));
+            TMP_InputField roomCodeField = CreateSignatureLine(panel, "RoomCodeField", "소속", "팀 코드", 8, 170f);
+            // 팀 코드는 영문과 숫자로만 이루어진다. 대소문자는 참가할 때 맞춘다.
             roomCodeField.characterValidation = TMP_InputField.CharacterValidation.Alphanumeric;
-            confirmButton = UIBuilder.CreateButton(panel, "ConfirmJoinButton", "참가");
-            cancelButton = UIBuilder.CreateButton(panel, "CancelJoinButton", "취소");
-            return overlay;
+            roomCodeField.textComponent.fontStyle = FontStyles.UpperCase;
+            TMP_InputField nicknameField = CreateSignatureLine(panel, "NicknameField", "이름", "닉네임", 12, 0f);
+            // 버튼과 (서명) 칸은 같은 자리에 있고, 서명하기를 누르면 서로 바뀐다.
+            Vector2 signPosition = new Vector2(570f, 40f);
+            Button signButton = CreateSignButton(panel, signPosition);
+            TMP_Text seal = CreatePrint(panel, "Seal", "(서명)", 44f, signPosition, new Vector2(240f, 84f));
+            seal.color = FadedInk;
+            seal.gameObject.SetActive(false);
+
+
+            ToggleGroup choices = CreateRect(panel, "Choices", typeof(ToggleGroup)).GetComponent<ToggleGroup>();
+            choices.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -130f);
+            // 처음에는 아무것도 고르지 않은 상태로 둔다.
+            choices.allowSwitchOff = true;
+            Toggle createToggle = CreateChoice(choices, "CreateRoom", "팀 생성", -200f);
+            Toggle joinToggle = CreateChoice(choices, "JoinRoom", "팀 참가", 200f);
+            Button backButton = CreateBackButton(panel);
+            ContractToast toast = CreateToast(panel);
+            CreateTitleMenu(canvas, panel.gameObject, nicknameField, backButton);
+            panel.gameObject.SetActive(false);
+
+            SerializedObject serialized = new SerializedObject(startScreen);
+            serialized.FindProperty("_nicknameField").objectReferenceValue = nicknameField;
+            serialized.FindProperty("_roomCodeField").objectReferenceValue = roomCodeField;
+            serialized.FindProperty("_createRoomToggle").objectReferenceValue = createToggle;
+            serialized.FindProperty("_joinRoomToggle").objectReferenceValue = joinToggle;
+            serialized.FindProperty("_signButton").objectReferenceValue = signButton;
+            serialized.FindProperty("_seal").objectReferenceValue = seal.gameObject;
+            serialized.FindProperty("_backButton").objectReferenceValue = backButton;
+            serialized.FindProperty("_toast").objectReferenceValue = toast;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static TMP_FontAsset LoadPrintFont()
+        {
+            return AssetDatabase.LoadAssetAtPath<TMP_FontAsset>("Assets/Fonts/NanumGothicBold SDF.asset");
+        }
+
+        private static RectTransform CreateRect(Transform parent, string name, params System.Type[] components)
+        {
+            GameObject target = new GameObject(name, typeof(RectTransform));
+            foreach (System.Type component in components)
+                target.AddComponent(component);
+            target.transform.SetParent(parent, false);
+            return target.GetComponent<RectTransform>();
+        }
+
+        /// <summary>계약서에 인쇄된 글자.</summary>
+        private static TMP_Text CreatePrint(RectTransform parent, string name, string content, float fontSize,
+            Vector2 position, Vector2 size)
+        {
+            TMP_Text text = UIBuilder.CreateLabel(parent, name, content, fontSize, size.y);
+            text.font = LoadPrintFont();
+            text.color = Ink;
+            text.raycastTarget = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.rectTransform.anchoredPosition = position;
+            text.rectTransform.sizeDelta = size;
+            return text;
+        }
+
+        /// <summary>왼쪽에 항목 이름이 있고 밑줄 위에 글자를 적는 칸. 밑줄의 높이를 받는다.</summary>
+        private static TMP_InputField CreateSignatureLine(RectTransform panel, string name, string label,
+            string placeholder, int characterLimit, float lineHeight)
+        {
+            const float lineWidth = 840f;
+            CreatePrint(panel, name + "Label", label, 48f, new Vector2(-520f, lineHeight + 40f), new Vector2(160f, 70f));
+
+            RectTransform line = CreateRect(panel, name + "Line", typeof(Image));
+            line.anchoredPosition = new Vector2(0f, lineHeight);
+            line.sizeDelta = new Vector2(lineWidth, 5f);
+            line.GetComponent<Image>().color = Ink;
+            line.GetComponent<Image>().raycastTarget = false;
+
+            TMP_InputField field = UIBuilder.CreateInputField(panel, name, placeholder, characterLimit);
+            RectTransform rect = field.GetComponent<RectTransform>();
+            rect.anchoredPosition = new Vector2(0f, lineHeight + 52f);
+            rect.sizeDelta = new Vector2(lineWidth, 100f);
+            // 종이가 그대로 비치되 클릭은 받는다.
+            field.image.color = Color.clear;
+            field.transition = Selectable.Transition.None;
+            // ESC는 설정 창을 여는 키이므로, 누르면 입력을 되돌리는 기본 동작을 끈다.
+            field.restoreOriginalTextOnEscape = false;
+            field.customCaretColor = true;
+            field.caretColor = Ink;
+            field.caretWidth = 1;
+            field.selectionColor = new Color(0.55f, 0.40f, 0.22f, 0.35f);
+            field.fontAsset = LoadPrintFont();
+            field.pointSize = 64f;
+            foreach (TMP_Text text in new[] { field.textComponent, (TMP_Text)field.placeholder })
+            {
+                text.font = LoadPrintFont();
+                text.fontSize = 64f;
+                text.alignment = TextAlignmentOptions.Center;
+                text.color = Ink;
+            }
+
+            field.placeholder.color = new Color(Ink.r, Ink.g, Ink.b, 0.28f);
+            ((TMP_Text)field.placeholder).fontStyle = FontStyles.Normal;
+            return field;
+        }
+
+        /// <summary>계약서의 선택 항목. 같은 그룹에서 하나만 체크된다.</summary>
+        private static Toggle CreateChoice(ToggleGroup group, string name, string label, float x)
+        {
+            RectTransform rect = CreateRect(group.transform, name, typeof(Image), typeof(Toggle));
+            rect.anchoredPosition = new Vector2(x, 0f);
+            rect.sizeDelta = new Vector2(320f, 100f);
+            rect.GetComponent<Image>().color = Color.clear;
+
+            Image box = CreateMark(rect, "CheckBox", new Vector2(-100f, 0f), new Vector2(64f, 64f));
+            Image check = CreateMark(rect, "Check", new Vector2(-92f, 10f), new Vector2(84f, 84f));
+            CreatePrint(rect, "Text", label, 52f, new Vector2(55f, 0f), new Vector2(200f, 80f)).alignment =
+                TextAlignmentOptions.Left;
+
+            Toggle toggle = rect.GetComponent<Toggle>();
+            toggle.isOn = false;
+            toggle.graphic = check;
+            toggle.group = group;
+            SetHoverColors(toggle, box);
+            return toggle;
+        }
+
+        private static Button CreateSignButton(RectTransform panel, Vector2 position)
+        {
+            RectTransform rect = CreateRect(panel, "SignButton", typeof(Image), typeof(Button));
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(240f, 84f);
+            Image image = rect.GetComponent<Image>();
+            image.sprite = LoadSprite("Contract_SignButton");
+            image.type = Image.Type.Sliced;
+            image.color = Ink;
+            CreatePrint(rect, "Text", "서명하기", 44f, Vector2.zero, new Vector2(220f, 70f)).color = PaperColor;
+
+            Button button = rect.GetComponent<Button>();
+            SetHoverColors(button, image);
+            return button;
+        }
+
+        /// <summary>마우스를 올리면 잉크가 옅어지고, 누를 수 없으면 더 흐려진다.</summary>
+        private static void SetHoverColors(Selectable selectable, Graphic target)
+        {
+            selectable.targetGraphic = target;
+            ColorBlock colors = selectable.colors;
+            colors.normalColor = Color.white;
+            colors.selectedColor = colors.normalColor;
+            colors.highlightedColor = new Color(1f, 1f, 1f, 0.85f);
+            colors.pressedColor = new Color(1f, 1f, 1f, 0.7f);
+            colors.disabledColor = new Color(1f, 1f, 1f, 0.4f);
+            selectable.colors = colors;
+            selectable.navigation = new Navigation { mode = Navigation.Mode.None };
+        }
+
+        private static Image CreateMark(RectTransform parent, string sprite, Vector2 position, Vector2 size)
+        {
+            RectTransform rect = CreateRect(parent, sprite, typeof(Image));
+            rect.anchoredPosition = position;
+            rect.sizeDelta = size;
+            Image image = rect.GetComponent<Image>();
+            image.sprite = LoadSprite($"Contract_{sprite}");
+            image.color = Ink;
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private static Button CreateBackButton(RectTransform panel)
+        {
+            RectTransform rect = CreateRect(panel, "BackButton", typeof(Image), typeof(Button));
+            rect.anchorMin = new Vector2(0f, 1f);
+            rect.anchorMax = new Vector2(0f, 1f);
+            rect.pivot = new Vector2(0f, 1f);
+            rect.anchoredPosition = new Vector2(64f, -56f);
+            Image image = rect.GetComponent<Image>();
+            image.sprite = LoadSprite("Contract_BackArrow");
+            image.color = Ink;
+            image.SetNativeSize();
+            // 화살표 획만으로는 누르기 어려우므로 둘레까지 클릭을 받는다.
+            image.raycastPadding = new Vector4(-24f, -24f, -24f, -24f);
+
+            Button button = rect.GetComponent<Button>();
+            SetHoverColors(button, image);
+            return button;
+        }
+
+        /// <summary>글자 길이에 맞춰 늘어나는 비스듬한 도장.</summary>
+        private static ContractToast CreateToast(RectTransform panel)
+        {
+            RectTransform rect = CreateRect(panel, "Toast", typeof(Image), typeof(CanvasGroup),
+                typeof(HorizontalLayoutGroup), typeof(ContentSizeFitter), typeof(ContractToast));
+            rect.anchoredPosition = new Vector2(0f, -290f);
+            rect.localRotation = Quaternion.Euler(0f, 0f, 3f);
+            Image border = rect.GetComponent<Image>();
+            border.sprite = LoadSprite("Contract_Stamp");
+            border.type = Image.Type.Sliced;
+            CanvasGroup group = rect.GetComponent<CanvasGroup>();
+            group.alpha = 0f;
+            group.blocksRaycasts = false;
+
+            HorizontalLayoutGroup layout = rect.GetComponent<HorizontalLayoutGroup>();
+            layout.padding = new RectOffset(56, 56, 30, 30);
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            ContentSizeFitter fitter = rect.GetComponent<ContentSizeFitter>();
+            fitter.horizontalFit = ContentSizeFitter.FitMode.PreferredSize;
+            fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            TMP_Text text = CreatePrint(rect, "Text", string.Empty, 44f, Vector2.zero, new Vector2(0f, 60f));
+
+            ContractToast toast = rect.GetComponent<ContractToast>();
+            SerializedObject serialized = new SerializedObject(toast);
+            serialized.FindProperty("_group").objectReferenceValue = group;
+            serialized.FindProperty("_border").objectReferenceValue = border;
+            serialized.FindProperty("_text").objectReferenceValue = text;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return toast;
         }
 
         /// <summary>
@@ -108,23 +433,6 @@ namespace OverCleaning.EditorTools
                 manager.GetComponent<UnityTransport>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(manager);
-        }
-
-        private static void AssignReferences(StartScreen startScreen, TMP_InputField nicknameField,
-            TMP_InputField roomCodeField, TMP_Text message, Button createButton, Button joinButton,
-            Button retryButton, GameObject joinPanel, Button confirmButton, Button cancelButton)
-        {
-            SerializedObject serialized = new SerializedObject(startScreen);
-            serialized.FindProperty("_nicknameField").objectReferenceValue = nicknameField;
-            serialized.FindProperty("_roomCodeField").objectReferenceValue = roomCodeField;
-            serialized.FindProperty("_messageText").objectReferenceValue = message;
-            serialized.FindProperty("_createRoomButton").objectReferenceValue = createButton;
-            serialized.FindProperty("_joinRoomButton").objectReferenceValue = joinButton;
-            serialized.FindProperty("_retryButton").objectReferenceValue = retryButton;
-            serialized.FindProperty("_joinRoomPanel").objectReferenceValue = joinPanel;
-            serialized.FindProperty("_confirmJoinButton").objectReferenceValue = confirmButton;
-            serialized.FindProperty("_cancelJoinButton").objectReferenceValue = cancelButton;
-            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }
