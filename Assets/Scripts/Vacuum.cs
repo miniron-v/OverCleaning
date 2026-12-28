@@ -159,7 +159,7 @@ namespace OverCleaning.InGame
 
             float balance = SoundEffects.GetBalance(Camera.main, SuctionPosition, out float pan);
             _motor.panStereo = pan;
-            _motor.volume = 0.18f * _motorSpeed * balance;
+            _motor.volume = 0.18f * _motorSpeed * balance * SoundSettings.EffectsVolume;
             _motor.pitch = Mathf.Lerp(0.62f, 1f, _motorSpeed);
             if (!_motor.isPlaying)
                 _motor.Play();

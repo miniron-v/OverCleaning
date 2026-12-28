@@ -23,9 +23,25 @@ namespace OverCleaning
     internal sealed class SoundEffects : MonoBehaviour
     {
         private readonly AudioSource[] _voices = new AudioSource[12];
+        private readonly float[] _voiceBaseVolumes = new float[12];
         private readonly Dictionary<Sound, float> _nextPlayTime = new Dictionary<Sound, float>();
         private readonly Dictionary<Sound, AudioClip> _clips = new Dictionary<Sound, AudioClip>();
         private readonly System.Random _pitchRandom = new System.Random();
+
+        private void OnEnable() => SoundSettings.Changed += RefreshVoiceVolumes;
+
+        private void OnDisable() => SoundSettings.Changed -= RefreshVoiceVolumes;
+
+        private void RefreshVoiceVolumes()
+        {
+            float scale = SoundSettings.EffectsVolume;
+            for (int index = 0; index < _voices.Length; index++)
+            {
+                AudioSource voice = _voices[index];
+                if (voice != null && voice.isPlaying)
+                    voice.volume = _voiceBaseVolumes[index] * scale;
+            }
+        }
 
         public static void BindButtons(params Button[] buttons)
         {
@@ -89,8 +105,9 @@ namespace OverCleaning
                 AudioSource voice = _voices[index];
                 if (voice.isPlaying)
                     continue;
+                _voiceBaseVolumes[index] = volume;
                 voice.clip = clip;
-                voice.volume = volume;
+                voice.volume = volume * SoundSettings.EffectsVolume;
                 voice.panStereo = pan;
                 voice.pitch = 0.95f + (float)_pitchRandom.NextDouble() * 0.1f;
                 voice.Play();

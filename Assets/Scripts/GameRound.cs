@@ -305,7 +305,8 @@ namespace OverCleaning.InGame
                 return;
 
             // 마지막 5초의 시계 소리에 자리를 내주고 결과가 나오면 빠르게 잦아든다.
-            float target = RemainingSeconds <= 5.5 ? _musicVolume * 0.5f : _musicVolume;
+            float scaledVolume = _musicVolume * SoundSettings.MusicVolume;
+            float target = RemainingSeconds <= 5.5 ? scaledVolume * 0.5f : scaledVolume;
             if (State != RoundState.Playing)
                 target = 0f;
             float speed = target < _musicSource.volume ? 0.8f : 0.28f;
