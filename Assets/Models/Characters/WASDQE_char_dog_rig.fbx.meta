@@ -1,5 +1,5 @@
 fileFormatVersion: 2
-guid: e37a858d8911ad142ba851b2a388e137
+guid: c01fee951339acc4baae5b025b7a7868
 ModelImporter:
   serializedVersion: 24501
   internalIDToNameTable: []
@@ -7,8 +7,13 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: cloth
-    second: {fileID: 2100000, guid: ba91423ec3f839447bf7830baa0fe27d, type: 2}
+      name: cloth_hotel_pants
+    second: {fileID: 2100000, guid: 6541a9c8f8645084e98357e38e04d45f, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: cloth_hotel_top
+    second: {fileID: 2100000, guid: 4f95035567570b64281f48d335c07bb6, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -18,7 +23,7 @@ ModelImporter:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
       name: dog_head
-    second: {fileID: 2100000, guid: d3a8b78fba192004ca99624f2e079018, type: 2}
+    second: {fileID: 2100000, guid: 553c62d383246bf4a91da42a7376bf6a, type: 2}
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
@@ -27,33 +32,8 @@ ModelImporter:
   - first:
       type: UnityEngine:Material
       assembly: UnityEngine.CoreModule
-      name: hat
-    second: {fileID: 2100000, guid: f7977930e584d5e42b92a18b765a343b, type: 2}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: cloth_UV_ver2
-    second: {fileID: 2800000, guid: d46a7278f6e2c0e4d89c65914b393166, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: dog_HandFoot_ex
-    second: {fileID: 2800000, guid: 0aabae18e3624594798c193e6be6b14c, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: dog_head_UV_ver2
-    second: {fileID: 2800000, guid: ebacd680b0444104ea29de09e3fc7f0d, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: dog_tail_UV_ver1
-    second: {fileID: 2800000, guid: ce2fa84db2b979042a4338d45a34060e, type: 3}
-  - first:
-      type: UnityEngine:Texture2D
-      assembly: UnityEngine.CoreModule
-      name: hat_UV_ver2
-    second: {fileID: 2800000, guid: 7c63953d5a6d33b4a811179b6ad34aef, type: 3}
+      name: hat_hotel
+    second: {fileID: 2100000, guid: 53534ea1235608c4d992f0ef37c86658, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0
@@ -80,36 +60,7 @@ ModelImporter:
     animationWrapMode: 0
     extraExposedTransformPaths: []
     extraUserProperties: []
-    clipAnimations:
-    - serializedVersion: 16
-      name: WALK
-      takeName: WALK
-      internalID: 864546719200000708
-      firstFrame: 0
-      lastFrame: 43
-      wrapMode: 0
-      orientationOffsetY: 0
-      level: 0
-      cycleOffset: 0
-      loop: 0
-      hasAdditiveReferencePose: 0
-      loopTime: 1
-      loopBlend: 0
-      loopBlendOrientation: 0
-      loopBlendPositionY: 0
-      loopBlendPositionXZ: 0
-      keepOriginalOrientation: 0
-      keepOriginalPositionY: 1
-      keepOriginalPositionXZ: 0
-      heightFromFeet: 0
-      mirror: 0
-      bodyMask: 01000000010000000100000001000000010000000100000001000000010000000100000001000000010000000100000001000000
-      curves: []
-      events: []
-      transformMask: []
-      maskType: 3
-      maskSource: {instanceID: 0}
-      additiveReferencePoseFrame: 0
+    clipAnimations: []
     isReadable: 0
   meshes:
     lODScreenPercentages: []

@@ -26,8 +26,11 @@ namespace OverCleaning.EditorTools
         private static readonly (string Name, string Armature, string[] Tail, string[] Tongue)[] Characters =
         {
             ("Cat", "cat", new[] { "spine.007", "spine.008", "spine.009", "spine.010" }, new string[0]),
-            ("Dog", "dog", new[] { "spine.010", "spine.011", "spine.012" }, new[] { "spine.007", "spine.008", "spine.009" }),
+            ("Dog", "dog", new[] { "spine.007", "spine.008", "spine.009" }, new[] { "spine.010", "spine.011", "spine.012" }),
             ("Hamster", "hamster", new[] { "spine.007", "spine.008" }, new string[0]),
+            ("Lizard", "lizard", new[] { "spine.007", "spine.008", "spine.009", "spine.010" },
+                new[] { "spine.011", "spine.012", "spine.013", "spine.014" }),
+            ("Sheep", "sheep", new[] { "spine.007", "spine.008" }, new string[0]),
         };
 
         [MenuItem("OverCleaning/Build Character Animations")]
