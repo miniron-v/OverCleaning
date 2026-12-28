@@ -13,6 +13,8 @@ namespace OverCleaning.InGame
     {
         /// <summary>나타날 때 커졌다 줄어드는 시간(초).</summary>
         private const float PopDuration = 0.18f;
+        private static readonly Sound[] EmoteSounds =
+            { Sound.EmoteHelp, Sound.EmoteAngry, Sound.EmoteSad, Sound.EmoteHappy };
 
         [Tooltip("감정 그림. 순서대로 도와줘(U), 화남(I), 슬픔(O), 행복(P).")]
         [SerializeField] private Texture2D[] _emotes = new Texture2D[0];
@@ -50,6 +52,8 @@ namespace OverCleaning.InGame
             if (emoteIndex < 0 || emoteIndex >= _emotes.Length || _emotes[emoteIndex] == null)
                 return;
             _currentEmote = emoteIndex;
+            if (emoteIndex < EmoteSounds.Length)
+                SoundEffects.Play(EmoteSounds[emoteIndex], transform.position, 0.42f, 0.35f);
             _showTime = Time.time;
         }
 

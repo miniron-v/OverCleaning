@@ -60,6 +60,7 @@ namespace OverCleaning.InGame
             direction.y = 0f;
             direction = direction.sqrMagnitude > 0.000001f ? direction.normalized : -_facing.Forward;
             BeginFall(CrashDuration, CrashLandTime, false);
+            SoundEffects.Play(Sound.Crash, transform.position, 0.82f, 0.25f);
             _facing.PlayCrash(direction);
 
             // 둘이 부딪치면 저마다 상대와 맞닿은 쪽에서 반씩 터뜨린다.
@@ -72,6 +73,7 @@ namespace OverCleaning.InGame
         public void PlaySlip()
         {
             BeginFall(SlipDuration, SlipLandTime, true);
+            SoundEffects.Play(Sound.Slip, transform.position);
             _facing.PlaySlip();
             CartoonEffects.PuffRing(transform.position + Vector3.up * 0.1f, 5, 0.1f, new Vector2(2.2f, 1.2f), 0.24f, 0.4f);
         }
@@ -131,6 +133,7 @@ namespace OverCleaning.InGame
             if (!_hasLanded && time >= _landTime)
             {
                 _hasLanded = true;
+                SoundEffects.Play(Sound.Land, transform.position, 0.55f, 0.16f);
                 CartoonEffects.PuffRing(transform.position + Vector3.up * 0.1f, 8, 0.15f, new Vector2(3f, 0.5f), 0.28f, 0.45f);
                 if (_isSlipping)
                     CartoonEffects.StarBurst(transform.position + Vector3.up * 0.4f, 4, new Vector2(2f, 2.4f));
@@ -150,12 +153,14 @@ namespace OverCleaning.InGame
             if (drowsiness < SnoreDrowsiness || Time.time < _nextSnoreTime)
                 return;
             _nextSnoreTime = Time.time + SnoreInterval;
+            SoundEffects.Play(Sound.Snore, transform.position, 0.25f * drowsiness, 0.6f);
             CartoonEffects.Snore(_facing.HeadPosition + Vector3.up * 0.45f, Mathf.Lerp(0.16f, 0.32f, drowsiness));
         }
 
         /// <summary>발 뒤로 연기를 남긴다. side는 이번에 디딘 발이다.</summary>
         private void PuffStep(float side)
         {
+            SoundEffects.Play(side < 0f ? Sound.StepLeft : Sound.StepRight, transform.position, 0.24f);
             Vector3 sideways = Vector3.Cross(Vector3.up, _moveDirection);
             Vector3 offset = _moveDirection * -0.3f + sideways * side + Vector3.up * 0.12f;
             CartoonEffects.Puff(transform.position + offset, _moveDirection * -0.8f + Vector3.up * 0.7f, 0.24f, 0.42f);
@@ -164,6 +169,7 @@ namespace OverCleaning.InGame
         /// <summary>급히 멈추면 앞쪽으로 연기가 밀려난다.</summary>
         private void PuffStop()
         {
+            SoundEffects.Play(Sound.Scuff, transform.position, 0.21f, 0.2f);
             Vector3 sideways = Vector3.Cross(Vector3.up, _moveDirection);
             for (int index = -2; index <= 2; index++)
             {
