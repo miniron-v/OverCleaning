@@ -86,8 +86,10 @@ namespace OverCleaning.InGame
             // 지워져 있던 얼룩이나 중간 단계에서는 터지지 않는다.
             if (change.Value < change.PreviousValue)
             {
-                SoundEffects.Play(spot.Kind == GrimeKind.Window ? Sound.WindowWipe : Sound.Mop,
-                    spot.transform.position, 0.38f, 0.1f);
+                if (spot.Kind == GrimeKind.Window)
+                    SoundEffects.Play(Sound.WindowWipe, spot.transform.position, 0.38f, 0.1f);
+                else
+                    SoundEffects.Play(Sound.Mop, spot.transform.position, 0.27f, 0.25f);
                 if (change.Value == 0)
                 {
                     SoundEffects.Play(Sound.SpotClean, spot.transform.position, 0.48f);
