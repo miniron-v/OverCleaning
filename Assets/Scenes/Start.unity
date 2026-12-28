@@ -2941,6 +2941,7 @@ RectTransform:
   - {fileID: 1054074828}
   - {fileID: 1440812029}
   - {fileID: 166122563}
+  - {fileID: 1275985662}
   - {fileID: 517213986}
   - {fileID: 1946994424}
   - {fileID: 1761839573}
@@ -3454,6 +3455,73 @@ CanvasRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1236259881}
+  m_CullTransparentMesh: 1
+--- !u!1 &1275985661
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1275985662}
+  - component: {fileID: 1275985664}
+  - component: {fileID: 1275985663}
+  m_Layer: 0
+  m_Name: Signature
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &1275985662
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1275985661}
+  m_LocalRotation: {x: 0, y: 0, z: 0.034899496, w: 0.99939084}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1067328662}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 570, y: 40}
+  m_SizeDelta: {x: 336, y: 88}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1275985663
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1275985661}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 23652738e6ef6d9449f03c66f170de9b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.SignatureWriter
+  m_Material: {fileID: 0}
+  m_Color: {r: 0.13, g: 0.11, b: 0.09, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  _font: {fileID: 12800000, guid: 096d556ee089cf14a82426ea18f93f4a, type: 3}
+  _fontScale: 1.3
+  _speed: 1500
+  _maximumDuration: 1.8
+  _penLiftLength: 40
+  _previewText: "\uAE40\uBBFC\uCCA0 Kim 123"
+--- !u!222 &1275985664
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1275985661}
   m_CullTransparentMesh: 1
 --- !u!1 &1279991301
 GameObject:
@@ -4029,6 +4097,8 @@ MonoBehaviour:
   _seal: {fileID: 166122562}
   _backButton: {fileID: 1946994425}
   _toast: {fileID: 1761839574}
+  _signature: {fileID: 1275985663}
+  _signedDuration: 0.5
 --- !u!1 &1571037476
 GameObject:
   m_ObjectHideFlags: 0

@@ -198,6 +198,7 @@ namespace OverCleaning.EditorTools
             seal.color = FadedInk;
             seal.gameObject.SetActive(false);
 
+            SignatureWriter signature = CreateSignature(panel, signPosition);
 
             ToggleGroup choices = CreateRect(panel, "Choices", typeof(ToggleGroup)).GetComponent<ToggleGroup>();
             choices.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -130f);
@@ -219,6 +220,7 @@ namespace OverCleaning.EditorTools
             serialized.FindProperty("_seal").objectReferenceValue = seal.gameObject;
             serialized.FindProperty("_backButton").objectReferenceValue = backButton;
             serialized.FindProperty("_toast").objectReferenceValue = toast;
+            serialized.FindProperty("_signature").objectReferenceValue = signature;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -289,6 +291,23 @@ namespace OverCleaning.EditorTools
             field.placeholder.color = new Color(Ink.r, Ink.g, Ink.b, 0.28f);
             ((TMP_Text)field.placeholder).fontStyle = FontStyles.Normal;
             return field;
+        }
+
+        /// <summary>인쇄된 (서명) 위에 겹쳐 쓰는 서명.</summary>
+        private static SignatureWriter CreateSignature(RectTransform panel, Vector2 position)
+        {
+            RectTransform rect = CreateRect(panel, "Signature", typeof(SignatureWriter));
+            rect.anchoredPosition = position;
+            rect.sizeDelta = new Vector2(336f, 88f);
+            rect.localRotation = Quaternion.Euler(0f, 0f, 4f);
+            SignatureWriter signature = rect.GetComponent<SignatureWriter>();
+            signature.color = Ink;
+            signature.raycastTarget = false;
+            SerializedObject serialized = new SerializedObject(signature);
+            serialized.FindProperty("_font").objectReferenceValue =
+                AssetDatabase.LoadAssetAtPath<Font>("Assets/Fonts/NanumBrush.otf");
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return signature;
         }
 
         /// <summary>계약서의 선택 항목. 같은 그룹에서 하나만 체크된다.</summary>

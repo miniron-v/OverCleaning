@@ -22,6 +22,9 @@ namespace OverCleaning.Network
         [SerializeField] private GameObject _seal;
         [SerializeField] private Button _backButton;
         [SerializeField] private ContractToast _toast;
+        [SerializeField] private SignatureWriter _signature;
+        [Tooltip("서명을 마친 뒤 입장하기 전까지 보여 주는 시간(초).")]
+        [SerializeField] private float _signedDuration = 0.5f;
 
         private string Nickname => _nicknameField.text.Trim();
         private string RoomCode => _roomCodeField.text.Trim();
@@ -62,7 +65,7 @@ namespace OverCleaning.Network
             }
             else if (_createRoomToggle.isOn)
             {
-                _ = RunSessionTaskAsync("팀을 만드는 중...", () => GameSession.CreateAsync(Nickname));
+                _ = RunSessionTaskAsync("팀을 만드는 중...", _ => GameSession.CreateAsync(Nickname));
             }
             else if (!_joinRoomToggle.isOn)
             {
@@ -75,20 +78,24 @@ namespace OverCleaning.Network
             }
             else
             {
-                _ = RunSessionTaskAsync("팀에 들어가는 중...", () => GameSession.JoinAsync(RoomCode, Nickname));
+                _ = RunSessionTaskAsync("팀에 들어가는 중...",
+                    signing => GameSession.JoinAsync(RoomCode, Nickname, signing));
             }
         }
 
         /// <summary>
         /// 방 생성과 참가는 실패 처리와 버튼 잠금이 같으므로 한곳에서 처리한다.
+        /// 기다리는 시간을 줄이려고 서명하는 동안 접속하고, 접속이 먼저 끝나면 서명을 마칠 때까지 입장을 미룬다.
         /// </summary>
-        private async Task RunSessionTaskAsync(string progressMessage, Func<Task> sessionTask)
+        private async Task RunSessionTaskAsync(string progressMessage, Func<Task, Task> sessionTask)
         {
             SetInteractable(false);
             _toast.ShowProgress(progressMessage);
             try
             {
-                await sessionTask();
+                Task signing = SignAsync();
+                await sessionTask(signing);
+                await signing;
                 // 씬을 넘어가면 이 오브젝트는 사라지므로 잠금을 되돌리지 않는다.
                 // 참가자는 호스트가 있는 씬으로 Netcode가 알아서 옮겨준다.
                 GameSession.EnterRoom();
@@ -96,8 +103,23 @@ namespace OverCleaning.Network
             catch (Exception exception)
             {
                 Debug.LogException(exception, this);
+                _signature.Clear();
                 _toast.ShowError(SessionErrorMessage.Get(exception));
                 SetInteractable(true);
+            }
+        }
+
+        private async Task SignAsync()
+        {
+            try
+            {
+                await _signature.WriteAsync(Nickname);
+                await Awaitable.WaitForSecondsAsync(_signedDuration, destroyCancellationToken);
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                // 서명은 연출이므로 실패해도 입장을 막지 않는다.
+                Debug.LogException(exception, this);
             }
         }
 
