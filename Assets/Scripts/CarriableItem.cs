@@ -182,6 +182,7 @@ namespace OverCleaning.InGame
 
         public override void OnNetworkSpawn()
         {
+            _holderClientId.OnValueChanged += OnHolderChanged;
             if (IsServer)
                 NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
 
@@ -192,8 +193,15 @@ namespace OverCleaning.InGame
 
         public override void OnNetworkDespawn()
         {
+            _holderClientId.OnValueChanged -= OnHolderChanged;
             if (IsServer && NetworkManager != null)
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+        }
+
+        // 이미 누가 들고 있는 씬에 참가한 경우에는 들기 소리를 내지 않는다.
+        private void OnHolderChanged(ulong previous, ulong current)
+        {
+            SoundEffects.Play(current == NoHolder ? Sound.PutDown : Sound.PickUp, transform.position, 0.44f);
         }
 
         /// <summary>

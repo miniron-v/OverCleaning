@@ -147,6 +147,7 @@ namespace OverCleaning.InGame
                 return;
             _gulpTime = Time.time;
             _gulpStrength = 0.1f;
+            SoundEffects.Play(Sound.Gulp, MouthPosition, 0.35f);
             CartoonEffects.PuffRing(MouthPosition, 3, 0.2f, new Vector2(1.2f, 1.2f), 0.16f, 0.4f);
         }
 
@@ -155,6 +156,7 @@ namespace OverCleaning.InGame
         {
             _gulpTime = Time.time;
             _gulpStrength = 0.26f;
+            SoundEffects.Play(Sound.BigGulp, MouthPosition);
             CartoonEffects.PuffRing(MouthPosition, 10, 0.2f, new Vector2(3f, 2.2f), 0.3f, 0.5f);
             CartoonEffects.StarBurst(MouthPosition, 8, new Vector2(1.4f, 4f));
         }
@@ -243,6 +245,7 @@ namespace OverCleaning.InGame
 
         private void OnTippedOverChanged(bool previousValue, bool newValue)
         {
+            SoundEffects.Play(newValue ? Sound.BinTip : Sound.BinStand, transform.position);
             _tipOverRequested = newValue;
             _pushElapsedTime = 0f;
 

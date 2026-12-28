@@ -39,7 +39,9 @@ namespace OverCleaning.InGame
         private readonly int[] _dustIdBuffer = new int[16];
         private bool _isSweeping;
         private float _sweepElapsedTime;
+        private const float SwingSpeed = 9f;
         private float _swingPhase;
+        private float _nextSweepSound;
         private Camera _statusCamera;
 
         protected override string ItemName => "빗자루";
@@ -109,6 +111,18 @@ namespace OverCleaning.InGame
 
         private void LateUpdate()
         {
+            // 빗자루가 방향을 바꿀 때마다 한 번씩 낸다. 먼지가 없는 곳에서도 휘젓는 소리가 난다.
+            if (IsSpawned && IsHeld && !GameRound.HasEnded && (IsOwner ? _isSweeping : _sweeping.Value))
+            {
+                if (Time.time >= _nextSweepSound)
+                {
+                    _nextSweepSound = Time.time + Mathf.PI / SwingSpeed;
+                    SoundEffects.Play(Sound.Sweep, SweepPosition, 0.37f);
+                }
+            }
+            else
+                _nextSweepSound = 0f;
+
             // 치울 먼지를 고르는 것은 든 사람의 기기만 한다. 각자 고르면 같은 것을 두 번 센다.
             if (!IsOwner || !IsHeld)
                 return;
@@ -189,7 +203,7 @@ namespace OverCleaning.InGame
         private void UpdateSwing()
         {
             if (_isSweeping)
-                _swingPhase += Time.deltaTime * 9f;
+                _swingPhase += Time.deltaTime * SwingSpeed;
             Vector3 target = _isSweeping
                 ? transform.localRotation * new Vector3(Mathf.Sin(_swingPhase) * 0.3f, 0f, 0f)
                 : Vector3.zero;

@@ -84,7 +84,12 @@ namespace OverCleaning.InGame
             base.OnNetworkDespawn();
         }
 
-        private void OnStoredDustChanged(int previousCount, int newCount) => UpdateBody();
+        private void OnStoredDustChanged(int previousCount, int newCount)
+        {
+            if (newCount > previousCount)
+                SoundEffects.Play(Sound.Gather, transform.position, 0.38f, 0.12f);
+            UpdateBody();
+        }
 
         /// <summary>들리거나 놓일 때 Collider가 다시 켜지므로, 빈 몸 숨김도 다시 맞춘다.</summary>
         protected override void OnCarryChanged()
@@ -166,6 +171,7 @@ namespace OverCleaning.InGame
             float radius = 0.7f + BallRadius(amount);
             if (_dustField != null)
                 _dustField.SpillDust(center, radius, amount, seed);
+            SoundEffects.Play(Sound.DustBurst, center);
             PlayPuff(center, amount);
         }
 
@@ -390,6 +396,7 @@ namespace OverCleaning.InGame
         private void PlayThrowRpc(Vector3 start, float diameter)
         {
             PlayerBodyMotion thrower = HolderBody != null ? HolderBody.GetComponent<PlayerBodyMotion>() : null;
+            SoundEffects.Play(Sound.DustThrow, start);
             StartCoroutine(Throw(start, diameter, thrower));
         }
 

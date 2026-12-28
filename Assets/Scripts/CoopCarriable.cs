@@ -150,10 +150,20 @@ namespace OverCleaning.InGame
         public override void OnNetworkSpawn()
         {
             Active.Add(this);
+            _lifterClientIds.OnListChanged += OnLiftersChanged;
             if (!IsServer)
                 return;
             _restHeight = transform.position.y;
             _restRotation = transform.rotation;
+        }
+
+        private void OnLiftersChanged(NetworkListEvent<ulong> change)
+        {
+            if (change.Type == NetworkListEvent<ulong>.EventType.Add)
+                SoundEffects.Play(IsFullyLifted ? Sound.SofaLift : Sound.PickUp, transform.position);
+            else if (change.Type == NetworkListEvent<ulong>.EventType.RemoveAt)
+                SoundEffects.Play(_lifterClientIds.Count == _requiredLifters - 1 ? Sound.SofaSettle : Sound.PutDown,
+                    transform.position);
         }
 
         public void Interact()
@@ -473,6 +483,7 @@ namespace OverCleaning.InGame
         public override void OnNetworkDespawn()
         {
             Active.Remove(this);
+            _lifterClientIds.OnListChanged -= OnLiftersChanged;
 
             // 판이 끝나며 사라져도 효과가 걸린 채 남지 않게 풀어 둔다.
             if (!_localLifting)

@@ -39,6 +39,8 @@ namespace OverCleaning.InGame
         private MaterialPropertyBlock _nozzleProperties;
         private Camera _statusCamera;
         private CapsuleCollider _holderCollider;
+        private AudioSource _motor;
+        private float _motorSpeed;
 
         /// <summary>
         /// 흡입 연출이 끝나기를 기다리는 수량. 빨아들이는 사람의 기기에만 있다.
@@ -91,6 +93,7 @@ namespace OverCleaning.InGame
 
         public override void OnNetworkDespawn()
         {
+            StopMotor();
             _storedDust.OnValueChanged -= OnStoredDustChanged;
             base.OnNetworkDespawn();
         }
@@ -129,10 +132,49 @@ namespace OverCleaning.InGame
 
             UpdateRunning();
             UpdateSuction();
+            UpdateMotor();
+        }
+
+        private void UpdateMotor()
+        {
+            // 먼지통을 비우는 동안은 다른 화면에서도 모터가 잦아든다.
+            bool running = IsSpawned && IsRunning && !IsEmptying && !GameRound.HasEnded;
+            if (!running && _motorSpeed <= 0f)
+                return;
+
+            if (_motor == null)
+            {
+                _motor = gameObject.AddComponent<AudioSource>();
+                _motor.playOnAwake = false;
+                _motor.clip = SoundEffects.Load(Sound.VacuumMotor);
+                _motor.loop = true;
+            }
+
+            _motorSpeed = Mathf.MoveTowards(_motorSpeed, running ? 1f : 0f, Time.deltaTime * 6f);
+            if (_motorSpeed <= 0f)
+            {
+                StopMotor();
+                return;
+            }
+
+            float balance = SoundEffects.GetBalance(Camera.main, SuctionPosition, out float pan);
+            _motor.panStereo = pan;
+            _motor.volume = 0.18f * _motorSpeed * balance;
+            _motor.pitch = Mathf.Lerp(0.62f, 1f, _motorSpeed);
+            if (!_motor.isPlaying)
+                _motor.Play();
+        }
+
+        private void StopMotor()
+        {
+            _motorSpeed = 0f;
+            if (_motor != null)
+                _motor.Stop();
         }
 
         private void OnDisable()
         {
+            StopMotor();
             UpdateRunning();
             if (_dustField != null)
                 _dustField.CancelSuctionFor(this);
@@ -295,6 +337,9 @@ namespace OverCleaning.InGame
 
         private void OnStoredDustChanged(int previousCount, int newCount)
         {
+            if (newCount > previousCount)
+                SoundEffects.Play(IsFull ? Sound.VacuumFull : Sound.Suction, SuctionPosition,
+                    IsFull ? 0.55f : 0.32f, 0.12f);
             if (newCount == 0)
                 _suctionElapsedTime = 0f;
             // 담긴 먼지는 쓰레기통에 비울 때만 줄어든다.
