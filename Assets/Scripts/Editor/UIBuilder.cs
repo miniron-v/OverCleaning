@@ -135,6 +135,8 @@ namespace OverCleaning.EditorTools
             field.placeholder = placeholder;
             field.characterLimit = characterLimit;
             field.lineType = TMP_InputField.LineType.SingleLine;
+            // 켜 두면 한글을 조합하는 동안 밑줄 태그(<u>)가 글자로 보인다.
+            field.richText = false;
             return field;
         }
 

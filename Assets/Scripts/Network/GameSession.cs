@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Netcode;
+using Unity.Services.Lobbies;
 using Unity.Services.Multiplayer;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -17,6 +18,9 @@ namespace OverCleaning.Network
         public const int MaxPlayers = 4;
         public const string StartSceneName = "Start";
         public const string RoomSceneName = "Room";
+
+        private static bool _isJoining;
+        private static bool _isSceneLoading;
 
         private const string NicknameProperty = "nickname";
 
@@ -42,7 +46,15 @@ namespace OverCleaning.Network
                 PlayerProperties = BuildPlayerProperties(nickname),
             }.WithRelayNetwork();
 
-            Current = await MultiplayerService.Instance.CreateSessionAsync(options);
+            try
+            {
+                Current = await MultiplayerService.Instance.CreateSessionAsync(options);
+            }
+            catch (SessionException exception)
+            {
+                throw await FindCauseAsync(exception, () => LobbyService.Instance.GetJoinedLobbiesAsync());
+            }
+
             // 방을 다시 만들어도 한 번만 받도록 먼저 뺀다.
             NetworkManager.Singleton.OnClientDisconnectCallback -= RemoveDisconnectedPlayer;
             NetworkManager.Singleton.OnClientDisconnectCallback += RemoveDisconnectedPlayer;
@@ -50,7 +62,31 @@ namespace OverCleaning.Network
             return Current;
         }
 
-        public static async Task<ISession> JoinAsync(string code, string nickname)
+        /// <summary>
+        /// 참가자는 접속하면 Netcode가 곧바로 호스트의 씬으로 옮긴다.
+        /// beforeEnter를 주면 씬은 미리 불러 두고, 그 작업을 마칠 때까지 화면 전환만 미룬다.
+        /// </summary>
+        public static async Task<ISession> JoinAsync(string code, string nickname,
+            Func<Task> beforeEnter = null)
+        {
+            _isJoining = true;
+            _isSceneLoading = false;
+            try
+            {
+                return await ConnectAsync(code, nickname, beforeEnter);
+            }
+            catch
+            {
+                LostConnectionWhileEntering = _isSceneLoading;
+                throw;
+            }
+            finally
+            {
+                _isJoining = false;
+            }
+        }
+
+        private static async Task<ISession> ConnectAsync(string code, string nickname, Func<Task> beforeEnter)
         {
             await GameServices.SignInAsync();
 
@@ -59,11 +95,87 @@ namespace OverCleaning.Network
                 PlayerProperties = BuildPlayerProperties(nickname),
             };
 
+            // 씬 관리자는 접속을 시작할 때 새로 만들어지므로 그때 이벤트를 건다.
+            NetworkManager manager = NetworkManager.Singleton;
+            void WatchScenes() => HoldNextScene(manager.SceneManager, beforeEnter);
+
             // 코드는 대소문자를 가리지 않도록 서버가 쓰는 대문자로 맞춘다.
-            Current = await MultiplayerService.Instance
-                .JoinSessionByCodeAsync(code.Trim().ToUpperInvariant(), options);
+            code = code.Trim().ToUpperInvariant();
+            manager.OnClientStarted += WatchScenes;
+            try
+            {
+                Current = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, options);
+            }
+            catch (SessionException exception) when (!_isSceneLoading)
+            {
+                throw await FindCauseAsync(exception, () => ProbeJoinAsync(code));
+            }
+            finally
+            {
+                manager.OnClientStarted -= WatchScenes;
+            }
+
             Debug.Log($"방에 참가했습니다. 코드: {Current.Code}");
             return Current;
+        }
+
+        /// <summary>다음에 불러오는 씬 하나만 beforeEnter를 마칠 때까지 켜지 않는다.</summary>
+        private static void HoldNextScene(NetworkSceneManager sceneManager, Func<Task> beforeEnter)
+        {
+            if (beforeEnter == null)
+                return;
+
+            sceneManager.OnSceneEvent += HoldScene;
+
+            void HoldScene(SceneEvent sceneEvent)
+            {
+                if (sceneEvent.SceneEventType != SceneEventType.Load)
+                    return;
+
+                sceneManager.OnSceneEvent -= HoldScene;
+                _isSceneLoading = true;
+                _ = HoldSceneAsync(sceneEvent.AsyncOperation, beforeEnter);
+            }
+        }
+
+        private static async Task HoldSceneAsync(AsyncOperation sceneLoad, Func<Task> beforeEnter)
+        {
+            sceneLoad.allowSceneActivation = false;
+            Task preparing = beforeEnter();
+            // 참가하다 접속이 끊겼으면 실패로 확정될 때까지 기다린다. 불러오던 씬은 취소할 수 없어,
+            // 일단 켠 뒤 그 씬이 시작 화면으로 돌려보낸다.
+            while (!LostConnectionWhileEntering &&
+                   (!preparing.IsCompleted || _isJoining && !IsNetworkRunning))
+                await Awaitable.NextFrameAsync();
+            sceneLoad.allowSceneActivation = true;
+        }
+
+        /// <summary>
+        /// 세션 패키지는 가득 찬 방이나 끊긴 네트워크 같은 로비 오류를 모두 Unknown으로 바꿔 돌려준다.
+        /// 그때만 로비에 직접 다시 물어 원래 오류를 찾는다. 찾지 못하면 받은 예외를 그대로 돌려준다.
+        /// </summary>
+        private static async Task<Exception> FindCauseAsync(SessionException exception, Func<Task> probe)
+        {
+            if (exception.Error != SessionError.Unknown || exception.InnerException != null)
+                return exception;
+
+            try
+            {
+                await probe();
+            }
+            catch (LobbyServiceException cause)
+            {
+                return cause;
+            }
+
+            return exception;
+        }
+
+        /// <summary>참가할 수 없는 이유를 로비의 예외로 알아낸다. 그사이 자리가 나서 들어가졌으면 바로 나온다.</summary>
+        private static async Task ProbeJoinAsync(string code)
+        {
+            string lobbyId = (await LobbyService.Instance.JoinLobbyByCodeAsync(code)).Id;
+            await LobbyService.Instance.RemovePlayerAsync(lobbyId, GameServices.PlayerId);
         }
 
         /// <summary>
@@ -75,8 +187,15 @@ namespace OverCleaning.Network
         /// <summary>
         /// 룸으로 이동한다. 방에 처음 들어갈 때와 게임이 끝난 뒤 모두 쓴다.
         /// 호스트만 씬을 바꾸고, 참가자는 서버가 있는 씬으로 따라온다.
+        /// beforeEnter를 주면 그 작업을 마칠 때까지 호스트의 화면 전환을 미룬다.
         /// </summary>
-        public static void EnterRoom() => LoadNetworkScene(RoomSceneName);
+        public static void EnterRoom(Func<Task> beforeEnter = null)
+        {
+            NetworkManager manager = NetworkManager.Singleton;
+            if (manager != null && manager.IsServer)
+                HoldNextScene(manager.SceneManager, beforeEnter);
+            LoadNetworkScene(RoomSceneName);
+        }
 
         /// <summary>
         /// 씬 관리가 켜져 있으면 Unity가 아니라 Netcode를 통해 씬을 바꿔야 상태가 어긋나지 않는다.
@@ -100,6 +219,18 @@ namespace OverCleaning.Network
             if (status != SceneEventProgressStatus.Started)
                 Debug.LogError($"씬 '{sceneName}' 전환에 실패했습니다: {status}");
         }
+
+        public static bool IsNetworkRunning
+        {
+            get
+            {
+                NetworkManager manager = NetworkManager.Singleton;
+                return manager != null && manager.IsListening && !manager.ShutdownInProgress;
+            }
+        }
+
+        /// <summary>룸을 불러오는 도중에 접속이 끊겨 참가하지 못했는지. 시작 화면이 알린 뒤 지운다.</summary>
+        public static bool LostConnectionWhileEntering { get; set; }
 
         public static async Task LeaveAsync()
         {
