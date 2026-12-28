@@ -42,8 +42,6 @@ namespace OverCleaning.EditorTools
             layer.transform.SetParent(overlayObject.transform, false);
             RectTransform rectangle = layer.GetComponent<RectTransform>();
             UIBuilder.Stretch(rectangle, Vector2.zero, Vector2.zero);
-            // 중앙의 투명 영역을 넓히고 짙은 가장자리는 화면 밖으로 보낸다.
-            rectangle.localScale = new Vector3(1.25f, 1.25f, 1f);
             Image vignette = layer.GetComponent<Image>();
             vignette.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(VignetteSpritePath);
             vignette.color = new Color(0f, 0f, 0f, 0f);

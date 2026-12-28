@@ -80,7 +80,8 @@ namespace OverCleaning.Lobby
             ScreenDrowsiness = Mathf.Max(drowsiness, WakeFade());
 
             _vignette.enabled = ScreenDrowsiness > 0f;
-            _vignette.color = new Color(0f, 0f, 0f, ScreenDrowsiness);
+            float alpha = ScreenDrowsiness > 0f ? Mathf.Pow(ScreenDrowsiness, 0.75f) : 0f;
+            _vignette.color = new Color(0f, 0f, 0f, alpha);
         }
 
         private void StartWakeFade()
