@@ -46,7 +46,7 @@ namespace OverCleaning.InGame
         [SerializeField] private float _shakeStart = 2f;
         [SerializeField] private float _shakeEnd = 9f;
         [Tooltip("가장자리 물듦의 진하기. 30초 / 0초.")]
-        [SerializeField] private float _vignetteStart = 0.25f;
+        [SerializeField] private float _vignetteStart = 0.35f;
         [SerializeField] private float _vignetteEnd = 0.65f;
 
         [Header("급박 알림")]
@@ -125,7 +125,7 @@ namespace OverCleaning.InGame
             if (urgent)
             {
                 vignetteTint = _urgentColor;
-                vignetteTint.a = Mathf.Lerp(_vignetteStart, _vignetteEnd, urgency) * (0.35f + 0.65f * punch);
+                vignetteTint.a = Mathf.Lerp(_vignetteStart, _vignetteEnd, urgency) * Mathf.Lerp(0.55f, 1f, punch);
             }
             _vignette.color = vignetteTint;
 

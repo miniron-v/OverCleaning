@@ -81,9 +81,9 @@ namespace OverCleaning.Lobby
             _previousDrowsiness = drowsiness;
             ScreenDrowsiness = Mathf.Max(drowsiness, WakeFade());
 
-            // 비네트와 검은 판은 화면 졸음을 그대로 따라 함께 짙어지고 옅어진다.
+            // 가장자리부터 어둡게 하고 깊이 잠들 때 화면 전체를 덮는다.
             SetAlpha(_vignette, ScreenDrowsiness);
-            SetAlpha(_blackout, ScreenDrowsiness);
+            SetAlpha(_blackout, Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.45f, 1f, ScreenDrowsiness)));
         }
 
         private void StartWakeFade()
