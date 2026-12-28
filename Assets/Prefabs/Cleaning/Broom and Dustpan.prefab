@@ -537,7 +537,7 @@ GameObject:
   - component: {fileID: 6670237816349046222}
   - component: {fileID: 9098271164091943161}
   m_Layer: 0
-  m_Name: Broom
+  m_Name: Broom and Dustpan
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

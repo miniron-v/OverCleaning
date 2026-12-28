@@ -365,7 +365,7 @@ namespace OverCleaning.EditorTools
             trashCan.position = new Vector3(halfWidth - 0.45f, 0f, -halfDepth + 2.3f);
 
             KeepOrDestroy("Vacuum", stage.Has(StageItems.Vacuum), new Vector3(bedroomX + 1f, 0f, halfDepth - 5.1f));
-            KeepOrDestroy("Broom", stage.Has(StageItems.Broom), new Vector3(bedroomX - 0.8f, 0f, halfDepth - 4.9f));
+            KeepOrDestroy(CleaningPrefabs.BroomAndDustpan, stage.Has(StageItems.Broom), new Vector3(bedroomX - 0.8f, 0f, halfDepth - 4.9f));
             KeepOrDestroy("Window Wiper", stage.Has(StageItems.WindowWiper),
                 new Vector3(bedroomX + 0.9f, 0f, halfDepth - 0.6f));
             KeepOrDestroy("Sofa", stage.Has(StageItems.Sofa), new Vector3(halfWidth - 3f, 0f, halfDepth - 3f), -90f);

@@ -95,7 +95,7 @@ namespace OverCleaning.EditorTools
             Vector3 anchor = vacuum.transform.position;
             CreateTool("Mop", anchor + Vector3.left * 1.5f, "_grimeField", grimeField);
             CreateTool("Window Wiper", anchor + Vector3.left * 3f, "_grimeField", grimeField);
-            CreateTool("Broom", anchor + Vector3.left * 4.5f, "_dustField", dustField);
+            CreateTool(CleaningPrefabs.BroomAndDustpan, anchor + Vector3.left * 4.5f, "_dustField", dustField);
         }
 
         private static void CreateTool(string name, Vector3 position, string property, Component field)

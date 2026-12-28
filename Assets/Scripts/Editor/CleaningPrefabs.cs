@@ -9,6 +9,8 @@ namespace OverCleaning.EditorTools
     /// <summary>씬 생성 도구에서 공통 프리팹을 배치하고 씬마다 다른 참조를 연결한다.</summary>
     internal static class CleaningPrefabs
     {
+        public const string BroomAndDustpan = "Broom and Dustpan";
+
         public static GameObject Create(string name, Transform parent = null)
         {
             string path = $"Assets/Prefabs/Cleaning/{name}.prefab";
