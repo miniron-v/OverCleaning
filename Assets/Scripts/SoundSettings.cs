@@ -36,11 +36,12 @@ namespace OverCleaning
         private static GUIStyle _hintCenterStyle;
         private static GUIStyle _sliderThumbStyle;
 
-        private bool _isPanelOpen;
         private float _lastPreviewTime = float.NegativeInfinity;
 
         /// <summary>음량이나 음소거가 바뀌면 재생 중인 소리들이 바로 따라가도록 알린다.</summary>
         public static event Action Changed;
+
+        public static bool IsPanelOpen { get; private set; }
 
         public static float MasterVolume
         {
@@ -103,6 +104,8 @@ namespace OverCleaning
             _isMuted = false;
             ApplyAndSave();
         }
+
+        public static void Open() => IsPanelOpen = true;
 
         /// <summary>시작 화면과 대기방(로비)에서만 설정창을 열 수 있다.</summary>
         public static bool CanOpenInScene(string sceneName) =>
@@ -191,14 +194,14 @@ namespace OverCleaning
         private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
         {
             if (!CanOpenInScene(scene.name))
-                _isPanelOpen = false;
+                IsPanelOpen = false;
         }
 
         private void Update()
         {
             if (!CanOpenHere)
             {
-                _isPanelOpen = false;
+                IsPanelOpen = false;
                 return;
             }
 
@@ -209,13 +212,13 @@ namespace OverCleaning
 
         private void TogglePanel()
         {
-            _isPanelOpen = !_isPanelOpen;
+            IsPanelOpen = !IsPanelOpen;
             SoundEffects.PlayButton();
         }
 
         private void OnGUI()
         {
-            if (!_isPanelOpen || !CanOpenHere)
+            if (!IsPanelOpen || !CanOpenHere)
                 return;
 
             EnsureStyles();
