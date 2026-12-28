@@ -145,6 +145,9 @@ namespace OverCleaning.EditorTools
             dustSettings.ApplyModifiedPropertiesWithoutUndo();
 
             GameRound gameRound = Object.FindAnyObjectByType<GameRound>();
+            string music = stage.Name.StartsWith("Stage1-", StringComparison.Ordinal) ? "SunlitSweep" : "BubbleRelay";
+            CleaningPrefabs.SetReference(gameRound, "_backgroundMusic",
+                AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Music/{music}.ogg"));
             CleaningPrefabs.SetReference(gameRound, "_grimeField", grimeField);
             CleaningPrefabs.SetReferences(gameRound, "_dustClumps", clumps);
 

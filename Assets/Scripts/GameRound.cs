@@ -27,6 +27,9 @@ namespace OverCleaning.InGame
 
         [Tooltip("한 판의 제한시간(초).")]
         [Min(10f)] [SerializeField] private float _roundDuration = 180f;
+        [SerializeField] private AudioClip _backgroundMusic;
+        [Range(0f, 1f)] [SerializeField] private float _musicVolume = 0.18f;
+        private AudioSource _musicSource;
         [Tooltip("시작 전 바뀐 키를 보여 주는 시간(초). 끝나기 전에는 아무도 움직이지 못한다. 마지막 1초는 바뀐 키를 보여 준다.")]
         [Min(2.5f)] [SerializeField] private float _countdownDuration = 4f;
         [Tooltip("바뀐 키를 보여 줄 때 쓰는 글자 없는 키캡 그림.")]
@@ -107,6 +110,8 @@ namespace OverCleaning.InGame
             if (_current == this)
                 _current = null;
             _state.OnValueChanged -= OnStateChanged;
+            if (_musicSource != null)
+                _musicSource.Stop();
         }
 
         /// <summary>
@@ -117,7 +122,19 @@ namespace OverCleaning.InGame
         {
             RoundState state = (RoundState)current;
             if (state == RoundState.Playing)
+            {
                 SoundEffects.Play(Sound.RoundStart);
+                if (_backgroundMusic != null)
+                {
+                    if (_musicSource == null)
+                        _musicSource = gameObject.AddComponent<AudioSource>();
+                    _musicSource.playOnAwake = false;
+                    _musicSource.loop = true;
+                    _musicSource.clip = _backgroundMusic;
+                    _musicSource.volume = 0f;
+                    _musicSource.Play();
+                }
+            }
             if (state != RoundState.Cleared && state != RoundState.Failed)
                 return;
             SoundEffects.Play(state == RoundState.Cleared ? Sound.RoundClear : Sound.TimeUp, volume: 0.75f);
@@ -153,6 +170,7 @@ namespace OverCleaning.InGame
 
             UpdateHud();
             UpdateCountdownSounds();
+            UpdateMusic();
             if (!IsServer)
                 return;
 
@@ -279,6 +297,21 @@ namespace OverCleaning.InGame
             else if (State != RoundState.Playing && !IsShowingTimeUp)
                 DrawResultDashboard();
             GUI.matrix = previousMatrix;
+        }
+
+        private void UpdateMusic()
+        {
+            if (_musicSource == null || !_musicSource.isPlaying)
+                return;
+
+            // 마지막 5초의 시계 소리에 자리를 내주고 결과가 나오면 빠르게 잦아든다.
+            float target = RemainingSeconds <= 5.5 ? _musicVolume * 0.5f : _musicVolume;
+            if (State != RoundState.Playing)
+                target = 0f;
+            float speed = target < _musicSource.volume ? 0.8f : 0.28f;
+            _musicSource.volume = Mathf.MoveTowards(_musicSource.volume, target, speed * Time.unscaledDeltaTime);
+            if (State != RoundState.Playing && _musicSource.volume == 0f)
+                _musicSource.Stop();
         }
 
         // OnGUI는 한 프레임에도 여러 번 호출되므로 시간에 따른 소리는 Update에서 낸다.

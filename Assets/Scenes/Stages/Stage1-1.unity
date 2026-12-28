@@ -3853,6 +3853,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.GameRound
   ShowTopMostFoldoutHeaderGroup: 1
   _roundDuration: 180
+  _backgroundMusic: {fileID: 8300000, guid: 58353af0685448f19f8a0d8b558e7c8e, type: 3}
+  _musicVolume: 0.18
   _countdownDuration: 4
   _keycapImage: {fileID: 2800000, guid: 0eef02e9e5b96594ebfd85c07f098391, type: 3}
   _resultDuration: 8
