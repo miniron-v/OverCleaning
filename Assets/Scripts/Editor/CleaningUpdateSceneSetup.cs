@@ -58,14 +58,10 @@ namespace OverCleaning.EditorTools
 
             CreateTools(vacuum, dustField, grimeField);
 
-            DustClump[] dustClumps = CleaningPrefabs.EnsureDustClumps(
-                vacuum.transform.position + Vector3.back * 1.5f, trashCan, dustField);
-            Broom broom = Object.FindAnyObjectByType<Broom>();
-            if (broom != null)
-                CleaningPrefabs.SetReferences(broom, "_dustClumps", dustClumps);
+            foreach (Broom broom in Object.FindObjectsByType<Broom>())
+                CleaningPrefabs.SetReference(broom, "_trashCan", trashCan);
 
             CleaningPrefabs.SetReference(gameRound, "_grimeField", grimeField);
-            CleaningPrefabs.SetReferences(gameRound, "_dustClumps", dustClumps);
 
             CleaningPrefabs.RefreshNetworkObjectHashes();
             EditorSceneManager.MarkSceneDirty(scene);

@@ -4285,7 +4285,6 @@ MonoBehaviour:
   _timeUpDuration: 2.5
   _dustField: {fileID: 2100000002}
   _grimeField: {fileID: 8560431}
-  _dustClumps: []
   _gameScreen: {fileID: 1480306530}
   _timerBar: {fileID: 1710507389}
   _timeUpBanner: {fileID: 2071829580}

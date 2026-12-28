@@ -188,25 +188,9 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000002}
     - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: _dustClumps.Array.size
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[0]'
-      value: 
-      objectReference: {fileID: 1921958013}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[1]'
-      value: 
-      objectReference: {fileID: 840841285}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[2]'
-      value: 
-      objectReference: {fileID: 1209839601}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[3]'
-      value: 
-      objectReference: {fileID: 349070207}
+      propertyPath: _trashCan
+      value:
+      objectReference: {fileID: 2130000003}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1113,17 +1097,6 @@ MonoBehaviour:
     m_VarianceClampScale: 0.9
     m_ContrastAdaptiveSharpening: 0
   m_Version: 2
---- !u!114 &349070207 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-  m_PrefabInstance: {fileID: 1676814474}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a6cd4c56da884f4eb6902464ccb7e876, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.DustClump
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -1251,83 +1224,6 @@ MonoBehaviour:
   m_ShadowLayerMask: 1
   m_RenderingLayers: 1
   m_ShadowRenderingLayers: 1
---- !u!1001 &424471689
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -3.9
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -4
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_InScenePlaced
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: GlobalObjectIdHash
-      value: 1000468448
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: InScenePlacedSourceGlobalObjectIdHash
-      value: 1094921507
-      objectReference: {fileID: 0}
-    - target: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: _trashCan
-      value: 
-      objectReference: {fileID: 2130000003}
-    - target: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: _dustField
-      value: 
-      objectReference: {fileID: 2100000002}
-    - target: {fileID: 9035620850738472904, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_Name
-      value: Dust Clump 2
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
 --- !u!1001 &425207997
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -1397,25 +1293,9 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000002}
     - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: _dustClumps.Array.size
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[0]'
-      value: 
-      objectReference: {fileID: 1921958013}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[1]'
-      value: 
-      objectReference: {fileID: 840841285}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[2]'
-      value: 
-      objectReference: {fileID: 1209839601}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[3]'
-      value: 
-      objectReference: {fileID: 349070207}
+      propertyPath: _trashCan
+      value:
+      objectReference: {fileID: 2130000003}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1606,83 +1486,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 552224289}
   m_Mesh: {fileID: 10210, guid: 0000000000000000e000000000000000, type: 0}
---- !u!1001 &611528878
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -4.5
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -4
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_InScenePlaced
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: GlobalObjectIdHash
-      value: 1548963452
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: InScenePlacedSourceGlobalObjectIdHash
-      value: 1094921507
-      objectReference: {fileID: 0}
-    - target: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: _trashCan
-      value: 
-      objectReference: {fileID: 2130000003}
-    - target: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: _dustField
-      value: 
-      objectReference: {fileID: 2100000002}
-    - target: {fileID: 9035620850738472904, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_Name
-      value: Dust Clump 1
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
 --- !u!1 &715703329
 GameObject:
   m_ObjectHideFlags: 0
@@ -1842,25 +1645,9 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000002}
     - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: _dustClumps.Array.size
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[0]'
-      value: 
-      objectReference: {fileID: 1921958013}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[1]'
-      value: 
-      objectReference: {fileID: 840841285}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[2]'
-      value: 
-      objectReference: {fileID: 1209839601}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[3]'
-      value: 
-      objectReference: {fileID: 349070207}
+      propertyPath: _trashCan
+      value:
+      objectReference: {fileID: 2130000003}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -2162,17 +1949,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: b34af055031f54953b77c7351847f69c, type: 3}
---- !u!114 &840841285 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-  m_PrefabInstance: {fileID: 424471689}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a6cd4c56da884f4eb6902464ccb7e876, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.DustClump
 --- !u!1001 &865194595
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -2254,83 +2030,6 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ed78a935496824063ac99f3dafb9a215, type: 3}
---- !u!1001 &901171060
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -3.3
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -4
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_InScenePlaced
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: GlobalObjectIdHash
-      value: 2309650898
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: InScenePlacedSourceGlobalObjectIdHash
-      value: 1094921507
-      objectReference: {fileID: 0}
-    - target: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: _trashCan
-      value: 
-      objectReference: {fileID: 2130000003}
-    - target: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: _dustField
-      value: 
-      objectReference: {fileID: 2100000002}
-    - target: {fileID: 9035620850738472904, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_Name
-      value: Dust Clump 3
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
 --- !u!1 &936280212
 GameObject:
   m_ObjectHideFlags: 0
@@ -2999,17 +2698,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8e98d2a4ba47f5541ac35fc9a77f3340, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.ReviewCard
---- !u!114 &1209839601 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-  m_PrefabInstance: {fileID: 901171060}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a6cd4c56da884f4eb6902464ccb7e876, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.DustClump
 --- !u!1 &1234452963
 GameObject:
   m_ObjectHideFlags: 0
@@ -3589,25 +3277,9 @@ PrefabInstance:
       value: 
       objectReference: {fileID: 2100000002}
     - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: _dustClumps.Array.size
-      value: 4
-      objectReference: {fileID: 0}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[0]'
-      value: 
-      objectReference: {fileID: 1921958013}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[1]'
-      value: 
-      objectReference: {fileID: 840841285}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[2]'
-      value: 
-      objectReference: {fileID: 1209839601}
-    - target: {fileID: 9098271164091943161, guid: 2569276dc55df4176a569cd2efc6c8c2, type: 3}
-      propertyPath: '_dustClumps.Array.data[3]'
-      value: 
-      objectReference: {fileID: 349070207}
+      propertyPath: _trashCan
+      value:
+      objectReference: {fileID: 2130000003}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3861,11 +3533,6 @@ MonoBehaviour:
   _timeUpDuration: 2.5
   _dustField: {fileID: 2100000002}
   _grimeField: {fileID: 0}
-  _dustClumps:
-  - {fileID: 1921958013}
-  - {fileID: 840841285}
-  - {fileID: 1209839601}
-  - {fileID: 349070207}
   _gameScreen: {fileID: 1480306530}
   _timerBar: {fileID: 1710507389}
   _timeUpBanner: {fileID: 2071829580}
@@ -3905,83 +3572,6 @@ Transform:
   - {fileID: 1155807109}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!1001 &1676814474
-PrefabInstance:
-  m_ObjectHideFlags: 0
-  serializedVersion: 2
-  m_Modification:
-    serializedVersion: 3
-    m_TransformParent: {fileID: 0}
-    m_Modifications:
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.x
-      value: -2.6999998
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalPosition.z
-      value: -4
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.w
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalRotation.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.x
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 383463515413126543, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_LocalEulerAnglesHint.z
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_InScenePlaced
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: GlobalObjectIdHash
-      value: 1205906604
-      objectReference: {fileID: 0}
-    - target: {fileID: 2679452394210118414, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: InScenePlacedSourceGlobalObjectIdHash
-      value: 1094921507
-      objectReference: {fileID: 0}
-    - target: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: _trashCan
-      value: 
-      objectReference: {fileID: 2130000003}
-    - target: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: _dustField
-      value: 
-      objectReference: {fileID: 2100000002}
-    - target: {fileID: 9035620850738472904, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-      propertyPath: m_Name
-      value: Dust Clump 4
-      objectReference: {fileID: 0}
-    m_RemovedComponents: []
-    m_RemovedGameObjects: []
-    m_AddedGameObjects: []
-    m_AddedComponents: []
-  m_SourcePrefab: {fileID: 100100000, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
 --- !u!1 &1698862761
 GameObject:
   m_ObjectHideFlags: 0
@@ -4646,17 +4236,6 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1912544841}
   m_Mesh: {fileID: 4300000, guid: 3a865a364e10df0499c763bf472a3ef5, type: 2}
---- !u!114 &1921958013 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 7466334439431218907, guid: d6787f4da2c5a4b18b6077324362da09, type: 3}
-  m_PrefabInstance: {fileID: 611528878}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a6cd4c56da884f4eb6902464ccb7e876, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::OverCleaning.InGame.DustClump
 --- !u!1 &1930677081
 GameObject:
   m_ObjectHideFlags: 0
@@ -5484,10 +5063,6 @@ SceneRoots:
   - {fileID: 1354518385}
   - {fileID: 54122299}
   - {fileID: 425207997}
-  - {fileID: 611528878}
-  - {fileID: 424471689}
-  - {fileID: 901171060}
-  - {fileID: 1676814474}
   - {fileID: 328933772}
   - {fileID: 1710507388}
   - {fileID: 2071829579}

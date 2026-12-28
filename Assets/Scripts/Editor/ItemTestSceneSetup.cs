@@ -297,8 +297,7 @@ namespace OverCleaning.EditorTools
             CleaningPrefabs.SetReference(broom.GetComponent<Broom>(), "_dustField", dustField);
 
             TrashCan trashCan = Object.FindAnyObjectByType<TrashCan>();
-            DustClump[] clumps = CleaningPrefabs.EnsureDustClumps(new Vector3(29f, 0f, 7.5f), trashCan, dustField);
-            CleaningPrefabs.SetReferences(broom.GetComponent<Broom>(), "_dustClumps", clumps);
+            CleaningPrefabs.SetReference(broom.GetComponent<Broom>(), "_trashCan", trashCan);
         }
 
         private static GameObject Place(string name, Vector3 position)

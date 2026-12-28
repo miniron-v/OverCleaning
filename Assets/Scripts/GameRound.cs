@@ -41,8 +41,7 @@ namespace OverCleaning.InGame
         [SerializeField] private DustField _dustField;
         [Tooltip("얼룩이 있는 스테이지만 지정한다. 비우면 먼지만으로 판정한다.")]
         [SerializeField] private GrimeField _grimeField;
-        [Tooltip("빗자루로 모은 먼지 뭉치들. 지정하면 쓰레기통에 쏟아야 끝난 것으로 친다.")]
-        [SerializeField] private DustClump[] _dustClumps = new DustClump[0];
+        private Broom[] _brooms;
         [SerializeField] private GameScreen _gameScreen;
         [SerializeField] private RoundTimerBar _timerBar;
         [SerializeField] private TimeUpBanner _timeUpBanner;
@@ -95,6 +94,7 @@ namespace OverCleaning.InGame
         public override void OnNetworkSpawn()
         {
             _current = this;
+            _brooms = FindObjectsByType<Broom>();
             _nextKey = 0;
             _lastTick = 6;
             // 처음에는 카운트다운이 끝나는 시각을 담는다. 플레이로 넘어갈 때 제한시간으로 바뀐다.
@@ -217,21 +217,21 @@ namespace OverCleaning.InGame
             if (_grimeField != null && (!_grimeField.IsBuilt || _grimeField.RemainingCount > 0))
                 return false;
             // 쓸어 모으기만 한 먼지는 아직 치운 것이 아니다. 쓰레기통에 쏟아야 끝난다.
-            if (RemainingClumpDust > 0)
+            if (RemainingPanDust > 0)
                 return false;
             return true;
         }
 
-        /// <summary>뭉친 먼지들에 남아 있는 먼지 수의 합.</summary>
-        private int RemainingClumpDust
+        /// <summary>쓰레받기에 남아 있는 먼지 수의 합.</summary>
+        private int RemainingPanDust
         {
             get
             {
                 int total = 0;
-                foreach (DustClump clump in _dustClumps)
+                foreach (Broom broom in _brooms)
                 {
-                    if (clump != null)
-                        total += clump.StoredDustCount;
+                    if (broom != null)
+                        total += broom.StoredDustCount;
                 }
 
                 return total;
@@ -249,8 +249,8 @@ namespace OverCleaning.InGame
                 _dustField.AddRemainingByOrigin(leftovers);
             if (_grimeField != null)
                 _grimeField.AddRemainingByKind(leftovers);
-            if (RemainingClumpDust > 0)
-                leftovers["Clump"] = RemainingClumpDust;
+            if (RemainingPanDust > 0)
+                leftovers["Clump"] = RemainingPanDust;
             return leftovers;
         }
 
@@ -415,8 +415,8 @@ namespace OverCleaning.InGame
                     parts.Add($"먼지 {_dustField.RemainingDustCount}");
                 if (_grimeField != null)
                     parts.Add($"얼룩 {_grimeField.RemainingCount}");
-                if (RemainingClumpDust > 0)
-                    parts.Add($"뭉친 먼지 {RemainingClumpDust}");
+                if (RemainingPanDust > 0)
+                    parts.Add($"쓰레받기 먼지 {RemainingPanDust}");
                 return string.Join("   |   ", parts);
             }
         }

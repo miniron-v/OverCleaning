@@ -3,26 +3,15 @@ using UnityEngine;
 
 namespace OverCleaning.InGame
 {
-    /// <summary>
-    /// 빗자루. 들고서 들기 키를 꾹 누르고 있으면 제자리에 멈춰 빗자루질을 하고,
-    /// 쓸어 내는 지점 근처의 먼지 — 청소기가 빨아들이는 바로 그 먼지 — 를 뭉친 먼지
-    /// 한 곳으로 쓸어 모은다. 모인 뭉치는 들어서 쓰레기통에 버린다.
-    /// 짧게 누르면 여느 물건처럼 내려놓는다.
-    ///
-    /// 모을 먼지를 고르는 것은 든 사람의 기기, 확정은 서버다. 먼지 번호는 모든
-    /// 기기에서 같으므로, 내 화면에서 치운 먼지를 서버가 남의 화면에서도 지워 준다.
-    /// 청소기와 같은 분담이고, 휘젓는 움직임은 NetworkTransform을 타서 모두가 본다.
-    /// </summary>
+    /// <summary>빗자루와 쓰레받기는 한 세트다. 내려놓아도 담은 먼지는 남는다.</summary>
     public sealed class Broom : CarriableItem
     {
         [SerializeField] private DustField _dustField;
-        [Tooltip("쓸어 모은 먼지가 뭉치는 자리들. 가까운 뭉치에 쌓이고, 없으면 빈 뭉치가 새로 깔린다. " +
-                 "비우면 먼지가 모이지 않고 바로 사라진다.")]
-        [SerializeField] private DustClump[] _dustClumps = new DustClump[0];
-        [Tooltip("이 거리 안의 뭉치에 이어서 쌓는다. 더 멀면 빈 뭉치를 새로 깐다.")]
-        [Min(0.5f)] [SerializeField] private float _clumpSearchRadius = 3f;
-        [Tooltip("새 뭉치를 까는 자리. 빗자루가 미는 쪽으로 이만큼 앞이다. 쓸던 사람을 밀지 않게 띄운다.")]
-        [Min(0.3f)] [SerializeField] private float _clumpPlaceDistance = 1.1f;
+        [SerializeField] private TrashCan _trashCan;
+        [SerializeField] private Transform _brush;
+        [SerializeField] private Transform _dustpan;
+        [SerializeField] private Transform _dustPile;
+        [Min(1)] [SerializeField] private int _capacity = 30;
         [Tooltip("쓸어 내는 기준 지점. 비우면 물건의 위치를 쓴다.")]
         [SerializeField] private Transform _sweepPoint;
         [Min(0.1f)] [SerializeField] private float _sweepRadius = 1.5f;
@@ -33,60 +22,49 @@ namespace OverCleaning.InGame
         [Tooltip("보는 쪽으로 도는 반응 속도. 클수록 빨리 따라붙는다.")]
         [Min(0.1f)] [SerializeField] private float _aimSmoothing = 10f;
 
-        /// <summary>서버가 정한다. 쓸고 있는지. 빗자루질 중 표시를 모두가 본다.</summary>
         private readonly NetworkVariable<bool> _sweeping = new NetworkVariable<bool>();
-
+        private readonly NetworkVariable<int> _storedDust = new NetworkVariable<int>();
         private readonly int[] _dustIdBuffer = new int[16];
-        private bool _isSweeping;
         private float _sweepElapsedTime;
-        private const float SwingSpeed = 9f;
-        private float _swingPhase;
-        private float _nextSweepSound;
+        private Vector3 _panRestPosition;
+        private float _emptyTime = -1f;
         private Camera _statusCamera;
 
-        protected override string ItemName => "빗자루";
-
-        /// <summary>빗자루질은 제자리에서 한다. 쓸 방향은 이동 키로 돌릴 수 있다.</summary>
+        public int StoredDustCount => _storedDust.Value;
+        protected override string ItemName => "빗자루 + 쓰레받기";
         public override bool HoldUseLocksMovement => true;
-
-        /// <summary>
-        /// 든 사람은 빗자루가 실제로 향한 쪽을 본다. 빗자루가 부드럽게 도는 동안
-        /// 몸도 같이 따라 돌아, 몸만 먼저 홱 돌아 보이지 않는다.
-        /// </summary>
         public override Vector3 HeldFacingDirection => transform.forward;
 
         private Vector3 SweepPosition => _sweepPoint != null ? _sweepPoint.position : transform.position;
+        private Vector3 HandPosition => HolderBody.position + Vector3.up * 0.5f;
+        public override bool CanTapUse => IsHeld && StoredDustCount > 0 && _trashCan != null &&
+            _trashCan.CanReceiveDust(HandPosition, HolderBody);
+        public override bool CanHoldUse => IsHeld && StoredDustCount < _capacity;
 
-        private bool HasDustInRange =>
-            _dustField != null && _dustField.isActiveAndEnabled &&
-            _dustField.GetDustIdsInRange(SweepPosition, _sweepRadius, _dustIdBuffer) > 0;
-
-        /// <summary>
-        /// 들고 꾹 누르면 어디서든 빗자루질을 한다. 먼지가 없어도 휘저어지는 모습이
-        /// 보여야 쓰는 느낌이 나고, 치우기는 범위에 먼지가 있을 때만 된다.
-        /// </summary>
-        public override bool CanHoldUse => IsHeld;
-
-        public override void BeginHoldUse()
+        public override void OnNetworkSpawn()
         {
-            _isSweeping = true;
-            _sweepElapsedTime = 0f;
-            if (IsSpawned && IsHeldByLocalPlayer)
-                SetSweepingRpc(true);
+            base.OnNetworkSpawn();
+            _panRestPosition = _dustpan.localPosition;
+            _storedDust.OnValueChanged += OnDustChanged;
+            UpdateDustPile();
         }
 
+        public override void OnNetworkDespawn()
+        {
+            _storedDust.OnValueChanged -= OnDustChanged;
+            base.OnNetworkDespawn();
+        }
+
+        public override void BeginHoldUse() => SetSweepingRpc(true);
         public override void EndHoldUse()
         {
-            _isSweeping = false;
             if (IsSpawned && IsHeldByLocalPlayer)
                 SetSweepingRpc(false);
         }
 
         protected override void OnCarryChanged()
         {
-            _isSweeping = false;
-            _swingPhase = 0f;
-            // 내려놓이면 쓸기 표시도 꺼진다. 든 사람이 사라져 RPC가 못 오는 경우의 뒷정리다.
+            _bodyCollider.enabled = !IsHeld;
             if (IsServer && !IsHeld)
                 _sweeping.Value = false;
         }
@@ -94,8 +72,45 @@ namespace OverCleaning.InGame
         [Rpc(SendTo.Server)]
         private void SetSweepingRpc(bool sweeping, RpcParams rpcParams = default)
         {
-            if (IsFromHolder(rpcParams))
-                _sweeping.Value = sweeping;
+            if (!IsFromHolder(rpcParams))
+                return;
+            _sweeping.Value = sweeping && CanHoldUse;
+        }
+
+        public override void TapUse() => EmptyDustpanRpc();
+
+        [Rpc(SendTo.Server)]
+        private void EmptyDustpanRpc(RpcParams rpcParams = default)
+        {
+            if (!IsFromHolder(rpcParams) || !IsHeld || _trashCan == null || GameRound.HasEnded ||
+                !_trashCan.TryReceiveDust(HandPosition, HolderBody, StoredDustCount))
+                return;
+
+            _sweeping.Value = false;
+            HolderBody.GetComponent<PlayerScore>()?.ServerAddCleanedDust(StoredDustCount);
+            _storedDust.Value = 0;
+        }
+
+        private void OnDustChanged(int previous, int current)
+        {
+            UpdateDustPile();
+            if (current > previous)
+            {
+                SoundEffects.Play(Sound.Gather, _dustpan.position, 0.38f, 0.12f);
+                return;
+            }
+
+            _emptyTime = Time.time;
+            SoundEffects.Play(Sound.DustThrow, _dustpan.position);
+            _trashCan.PlayBigGulp();
+            if (HolderBody != null)
+                HolderBody.GetComponent<PlayerBodyMotion>()?.PlayThrow();
+        }
+
+        private void UpdateDustPile()
+        {
+            _dustPile.gameObject.SetActive(StoredDustCount > 0);
+            _dustPile.localScale = Vector3.one * Mathf.Lerp(0.45f, 1f, (float)StoredDustCount / _capacity);
         }
 
         /// <summary>든 사람이 보는 쪽으로 부드럽게 돈다. 작은 도구라 경로 검사는 하지 않는다.</summary>
@@ -111,143 +126,47 @@ namespace OverCleaning.InGame
 
         private void LateUpdate()
         {
-            // 빗자루가 방향을 바꿀 때마다 한 번씩 낸다. 먼지가 없는 곳에서도 휘젓는 소리가 난다.
-            if (IsSpawned && IsHeld && !GameRound.HasEnded && (IsOwner ? _isSweeping : _sweeping.Value))
-            {
-                if (Time.time >= _nextSweepSound)
-                {
-                    _nextSweepSound = Time.time + Mathf.PI / SwingSpeed;
-                    SoundEffects.Play(Sound.Sweep, SweepPosition, 0.37f);
-                }
-            }
-            else
-                _nextSweepSound = 0f;
-
-            // 치울 먼지를 고르는 것은 든 사람의 기기만 한다. 각자 고르면 같은 것을 두 번 센다.
-            if (!IsOwner || !IsHeld)
+            if (!IsSpawned)
                 return;
 
-            UpdateSwing();
+            bool sweeping = IsHeld && _sweeping.Value && !GameRound.HasEnded;
+            if (sweeping && _sweepElapsedTime == 0f)
+                SoundEffects.Play(Sound.Sweep, SweepPosition, 0.37f);
+            _sweepElapsedTime = sweeping ? _sweepElapsedTime + Time.deltaTime : 0f;
+            bool strokeFinished = _sweepElapsedTime >= _sweepInterval;
+            if (strokeFinished)
+                _sweepElapsedTime = 0f;
 
-            if (!_isSweeping || _dustField == null || !_dustField.isActiveAndEnabled)
-                return;
+            // 솔이 입구에 닿을 때 먼지를 담는다. 이동 중에는 받기를 살짝 들어 올린다.
+            float reach = Mathf.Sin(Mathf.PI * _sweepElapsedTime / _sweepInterval);
+            _brush.localPosition = Vector3.right * (sweeping ? 0.08f - 0.44f * reach : 0f);
+            float tip = Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.time - _emptyTime) / 0.45f));
+            float lift = IsHeld && !sweeping ? 0.15f + 0.35f * tip : 0f;
+            _dustpan.localPosition = _panRestPosition + Vector3.up * lift;
+            _dustpan.localRotation = Quaternion.Euler(0f, 0f, 55f * tip);
 
-            _sweepElapsedTime += Time.deltaTime;
-            if (_sweepElapsedTime < _sweepInterval)
-                return;
+            if (IsServer && strokeFinished && _dustField != null && _dustField.isActiveAndEnabled)
+                CollectDust();
+        }
 
-            // 프레임 지연 뒤 여러 회차를 한꺼번에 치우지 않는다.
-            _sweepElapsedTime %= _sweepInterval;
-
-            // 쌓을 뭉치가 없으면(전부 가득) 쓸어도 담기지 않는다. HUD가 버리라고 안내한다.
-            if (_dustClumps.Length > 0 && SelectClump(SweepPosition, false) == null)
-                return;
-
+        private void CollectDust()
+        {
+            // 서버에서 순서대로 골라야 같은 자리의 먼지가 여러 쓰레받기에 담기지 않는다.
             int count = _dustField.GetDustIdsInRange(SweepPosition, _sweepRadius, _dustIdBuffer);
-            int take = Mathf.Min(count, _dustPerSweep);
+            int take = Mathf.Min(Mathf.Min(count, _dustPerSweep), _capacity - StoredDustCount);
             for (int index = 0; index < take; index++)
             {
-                // 내 화면에서 바로 치우고 서버에 알린다. 청소기가 빤 먼지를 알리는 흐름과 같다.
-                _dustField.RemoveDustById(_dustIdBuffer[index]);
-                ReportSweptDustRpc(_dustIdBuffer[index], SweepPosition);
-            }
-        }
-
-        /// <summary>
-        /// 쓸어 온 먼지를 받을 뭉치를 고른다. 가까이에 쌓이던 뭉치가 있으면 거기,
-        /// 없으면 빈 뭉치를 쓴다. 수량과 자리가 모두 동기화되는 값이라 든 사람의
-        /// 기기와 서버가 같은 답을 고른다.
-        /// </summary>
-        private DustClump SelectClump(Vector3 position, bool allowOverflow)
-        {
-            DustClump nearby = null;
-            float nearbyDistance = float.MaxValue;
-            DustClump empty = null;
-            DustClump fallback = null;
-            float fallbackDistance = float.MaxValue;
-            foreach (DustClump clump in _dustClumps)
-            {
-                if (clump == null)
-                    continue;
-                float distance = Vector3.Distance(clump.transform.position, position);
-                if (clump.StoredDustCount > 0)
-                {
-                    if (clump.HasSpace && distance <= _clumpSearchRadius && distance < nearbyDistance)
-                    {
-                        nearby = clump;
-                        nearbyDistance = distance;
-                    }
-                    if (distance < fallbackDistance)
-                    {
-                        fallback = clump;
-                        fallbackDistance = distance;
-                    }
-                }
-                else if (empty == null && !clump.IsHeld)
-                {
-                    empty = clump;
-                }
+                int dustId = _dustIdBuffer[index];
+                _dustField.RemoveDustById(dustId);
+                RemoveDustRpc(dustId);
             }
 
-            if (nearby != null)
-                return nearby;
-            if (empty != null)
-                return empty;
-            return allowOverflow ? fallback : null;
+            _storedDust.Value += take;
+            if (StoredDustCount >= _capacity)
+                _sweeping.Value = false;
         }
 
-        /// <summary>
-        /// 쓸는 동안 빗자루가 좌우로 휘저어진다. 멈추면 제자리로 돌아온다.
-        /// 위치는 NetworkTransform이 나르므로 다른 화면에도 같은 모습이 보인다.
-        /// </summary>
-        private void UpdateSwing()
-        {
-            if (_isSweeping)
-                _swingPhase += Time.deltaTime * SwingSpeed;
-            Vector3 target = _isSweeping
-                ? transform.localRotation * new Vector3(Mathf.Sin(_swingPhase) * 0.3f, 0f, 0f)
-                : Vector3.zero;
-            transform.localPosition = Vector3.Lerp(transform.localPosition, target, 0.35f);
-        }
-
-        /// <summary>
-        /// 쓸었다고 서버에 알린다. 먼지는 뭉친 먼지로 옮겨 가 쓸던 자리에 모이고,
-        /// 남의 화면 정리는 서버가 맡는다. 전적은 뭉치를 쓰레기통에 쏟을 때 쌓인다.
-        /// </summary>
-        [Rpc(SendTo.Server)]
-        private void ReportSweptDustRpc(int dustId, Vector3 gatherPosition, RpcParams rpcParams = default)
-        {
-            if (!IsFromHolder(rpcParams))
-                return;
-
-            DustClump clump = _dustClumps.Length > 0 ? SelectClump(gatherPosition, true) : null;
-            if (clump != null)
-            {
-                if (clump.StoredDustCount == 0)
-                {
-                    // 새 뭉치는 빗자루가 미는 쪽 조금 앞에 깐다. 쓸던 사람 발밑에
-                    // 생기면 뭉치가 커지며 사람을 밀어내기 때문이다.
-                    Vector3 forward = transform.forward;
-                    forward.y = 0f;
-                    forward = forward.sqrMagnitude > 0.0001f ? forward.normalized : Vector3.forward;
-                    clump.ServerPlaceAt(gatherPosition + forward * _clumpPlaceDistance);
-                }
-
-                clump.ServerAddDust(1);
-            }
-            else
-            {
-                // 뭉치는 자리가 없는 씬에서는 쓸리는 즉시 치운 것으로 치고 전적을 준다.
-                PlayerScore score = HolderBody != null ? HolderBody.GetComponent<PlayerScore>() : null;
-                if (score != null)
-                    score.ServerAddCleanedDust(1);
-            }
-
-            RemoveDustRpc(dustId);
-        }
-
-        /// <summary>쓸어 낸 사람은 이미 지웠으므로 그 사람만 빼고 보낸다.</summary>
-        [Rpc(SendTo.NotOwner)]
+        [Rpc(SendTo.NotServer)]
         private void RemoveDustRpc(int dustId)
         {
             if (_dustField != null)
@@ -257,34 +176,20 @@ namespace OverCleaning.InGame
         private void OnGUI()
         {
             DrawSweepingStatus();
-
             if (!IsHeldByLocalPlayer)
                 return;
 
-            int gathered = 0;
-            bool hasSpace = _dustClumps.Length == 0;
-            foreach (DustClump clump in _dustClumps)
-            {
-                if (clump == null)
-                    continue;
-                gathered += clump.StoredDustCount;
-                if (clump.HasSpace)
-                    hasSpace = true;
-            }
-
-            string hint = !hasSpace ? "뭉치가 모두 가득! 들어서 쓰레기통에 버리세요" :
-                _isSweeping ? "쓸어 모으는 중 · 이동 불가, 방향 키로 돌리기" :
-                HasDustInRange ? "꾹: 제자리에서 쓸어 모으기 · 짧게: 내려놓기" :
-                "먼지 근처에서 꾹 누르면 뭉치로 모읍니다 · 짧게: 내려놓기";
-
+            string hint = _sweeping.Value ? "담는 중 · 방향 키로 돌리기" :
+                CanTapUse ? "짧게 눌러 쓰레기통에 비우기" :
+                StoredDustCount >= _capacity ? "가득 찼어요! 쓰레기통으로 옮기세요" :
+                StoredDustCount > 0 ? "꾹 눌러 더 담기 · 쓰레기통 옆에서 짧게 비우기" :
+                "꾹 눌러 먼지 담기 · 짧게 눌러 내려놓기";
             Matrix4x4 previousMatrix = HudStyle.BeginScaled();
-            var panel = new Rect(16f, 118f, 320f, 72f);
-            HudStyle.Panel(panel);
+            HudStyle.Panel(new Rect(16f, 118f, 320f, 72f));
             GUI.Label(new Rect(32f, 130f, 288f, 20f),
-                $"빗자루  <color=#FFFFFFD9><size=12>뭉친 먼지 {gathered}</size></color>",
+                $"{ItemName}  <color=#FFFFFFD9><size=12>먼지 {StoredDustCount}/{_capacity}</size></color>",
                 HudStyle.TitleStyle);
-            GUI.Label(new Rect(32f, 156f, 288f, 16f), hint,
-                hasSpace ? HudStyle.HintStyle : HudStyle.BodyStyle);
+            GUI.Label(new Rect(32f, 156f, 288f, 16f), hint, HudStyle.HintStyle);
             GUI.matrix = previousMatrix;
         }
 
