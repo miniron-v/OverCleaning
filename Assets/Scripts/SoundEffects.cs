@@ -13,6 +13,7 @@ namespace OverCleaning
         EmoteHelp, EmoteAngry, EmoteSad, EmoteHappy,
         PickUp, PutDown, SofaLift, SofaSettle,
         VacuumMotor, Suction, VacuumFull, Sweep, Gather, Mop, WindowWipe, SpotClean,
+        BroomLift, BroomSetDown, DustpanCollect, DustpanFull, DustpanPour,
         DustThrow, DustBurst, Gulp, BigGulp, BinTip, BinStand,
         Button, Select, KeyStop, RoundStart, ClockTick, RoundClear, TimeUp,
         ElevatorOpen, ElevatorClose, WaterBurst,

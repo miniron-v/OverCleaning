@@ -198,10 +198,13 @@ namespace OverCleaning.InGame
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
         }
 
+        internal virtual Sound PickUpSound => Sound.PickUp;
+        internal virtual Sound PutDownSound => Sound.PutDown;
+
         // 이미 누가 들고 있는 씬에 참가한 경우에는 들기 소리를 내지 않는다.
         private void OnHolderChanged(ulong previous, ulong current)
         {
-            SoundEffects.Play(current == NoHolder ? Sound.PutDown : Sound.PickUp, transform.position, 0.44f);
+            SoundEffects.Play(current == NoHolder ? PutDownSound : PickUpSound, transform.position, 0.44f);
         }
 
         /// <summary>

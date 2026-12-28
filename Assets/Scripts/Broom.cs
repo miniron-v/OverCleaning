@@ -27,9 +27,14 @@ namespace OverCleaning.InGame
         private readonly int[] _dustIdBuffer = new int[16];
         private float _sweepElapsedTime;
         private Vector3 _panRestPosition;
+        private const float EmptyDuration = 0.45f;
+        private Vector3 _pileRestPosition;
         private float _emptyTime = -1f;
+        private float _pileScale;
         private Camera _statusCamera;
 
+        internal override Sound PickUpSound => Sound.BroomLift;
+        internal override Sound PutDownSound => Sound.BroomSetDown;
         public int StoredDustCount => _storedDust.Value;
         protected override string ItemName => "빗자루 + 쓰레받기";
         public override bool HoldUseLocksMovement => true;
@@ -51,6 +56,7 @@ namespace OverCleaning.InGame
             if (_trashCan == null)
                 _trashCan = FindAnyObjectByType<TrashCan>();
             _panRestPosition = _dustpan.localPosition;
+            _pileRestPosition = _dustPile.localPosition;
             _storedDust.OnValueChanged += OnDustChanged;
             UpdateDustPile();
         }
@@ -99,24 +105,24 @@ namespace OverCleaning.InGame
 
         private void OnDustChanged(int previous, int current)
         {
-            UpdateDustPile();
             if (current > previous)
             {
-                SoundEffects.Play(Sound.Gather, _dustpan.position, 0.38f, 0.12f);
+                UpdateDustPile();
+                Sound sound = current >= _capacity ? Sound.DustpanFull : Sound.DustpanCollect;
+                SoundEffects.Play(sound, _dustpan.position, 0.48f, 0.12f);
                 return;
             }
 
             _emptyTime = Time.time;
-            SoundEffects.Play(Sound.DustThrow, _dustpan.position);
-            _trashCan.PlayBigGulp();
-            if (HolderBody != null)
-                HolderBody.GetComponent<PlayerBodyMotion>()?.PlayThrow();
+            SoundEffects.Play(Sound.DustpanPour, _dustpan.position);
         }
 
         private void UpdateDustPile()
         {
             _dustPile.gameObject.SetActive(StoredDustCount > 0);
-            _dustPile.localScale = Vector3.one * Mathf.Lerp(0.45f, 1f, (float)StoredDustCount / _capacity);
+            _dustPile.localPosition = _pileRestPosition;
+            _pileScale = Mathf.Lerp(0.45f, 1f, (float)StoredDustCount / _capacity);
+            _dustPile.localScale = Vector3.one * _pileScale;
         }
 
         /// <summary>든 사람이 보는 쪽으로 부드럽게 돈다. 작은 도구라 경로 검사는 하지 않는다.</summary>
@@ -146,7 +152,17 @@ namespace OverCleaning.InGame
             // 솔이 입구에 닿을 때 먼지를 담는다. 이동 중에는 받기를 살짝 들어 올린다.
             float reach = Mathf.Sin(Mathf.PI * _sweepElapsedTime / _sweepInterval);
             _brush.localPosition = Vector3.right * (sweeping ? 0.08f - 0.44f * reach : 0f);
-            float tip = Mathf.Sin(Mathf.PI * Mathf.Clamp01((Time.time - _emptyTime) / 0.45f));
+            float progress = Mathf.Clamp01((Time.time - _emptyTime) / EmptyDuration);
+            float tip = Mathf.Sin(Mathf.PI * progress);
+            // 받기를 기울이는 동안 먼지가 입구 쪽으로 미끄러져 내려간다.
+            if (StoredDustCount == 0 && _dustPile.gameObject.activeSelf)
+            {
+                float poured = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(0.15f, 0.7f, progress));
+                _dustPile.localPosition = _pileRestPosition + Vector3.left * (0.3f * poured);
+                _dustPile.localScale = Vector3.one * (_pileScale * (1f - poured));
+                if (poured >= 1f)
+                    _dustPile.gameObject.SetActive(false);
+            }
             float lift = IsHeld && !sweeping ? 0.15f + 0.35f * tip : 0f;
             _dustpan.localPosition = _panRestPosition + Vector3.up * lift;
             _dustpan.localRotation = Quaternion.Euler(0f, 0f, 55f * tip);
