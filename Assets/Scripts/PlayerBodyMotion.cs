@@ -25,6 +25,12 @@ namespace OverCleaning.InGame
 
         private const float RunLean = 7f;
 
+        private static readonly Sound[] Footsteps =
+        {
+            Sound.StepLeft, Sound.StepRight, Sound.StepLeftSoft,
+            Sound.StepRightFirm, Sound.StepLeftFirm, Sound.StepRightSoft,
+        };
+
         private const float SnoreInterval = 0.9f;
         private const float SnoreDrowsiness = 0.25f;
 
@@ -107,7 +113,7 @@ namespace OverCleaning.InGame
             if (isFalling)
                 UpdateFall(sinceFall);
             else if (!_facing.IsAttached)
-                UpdateSteps(isRunning);
+                UpdateSteps(isRunning, delta.magnitude);
             _wasWalking = isRunning;
             UpdateSnore();
 
@@ -117,13 +123,18 @@ namespace OverCleaning.InGame
             _body.localRotation = Quaternion.AngleAxis(localLean.magnitude, Vector3.Cross(Vector3.up, localLean));
         }
 
-        private void UpdateSteps(bool isRunning)
+        private void UpdateSteps(bool isRunning, float distance)
         {
             if (_wasWalking && !isRunning)
                 PuffStop();
             int step = isRunning ? _facing.StepIndex : -1;
             if (step >= 0 && step != _previousStep)
+            {
+                float speed = Time.deltaTime > 0f ? distance / Time.deltaTime : 0f;
+                float volume = Mathf.Lerp(0.12f, 0.22f, speed / 5f);
+                SoundEffects.Play(Footsteps[step % Footsteps.Length], transform.position, volume);
                 PuffStep(step % 2 == 0 ? -0.14f : 0.14f);
+            }
             _previousStep = step;
         }
 
@@ -160,7 +171,6 @@ namespace OverCleaning.InGame
         /// <summary>발 뒤로 연기를 남긴다. side는 이번에 디딘 발이다.</summary>
         private void PuffStep(float side)
         {
-            SoundEffects.Play(side < 0f ? Sound.StepLeft : Sound.StepRight, transform.position, 0.24f);
             Vector3 sideways = Vector3.Cross(Vector3.up, _moveDirection);
             Vector3 offset = _moveDirection * -0.3f + sideways * side + Vector3.up * 0.12f;
             CartoonEffects.Puff(transform.position + offset, _moveDirection * -0.8f + Vector3.up * 0.7f, 0.24f, 0.42f);
@@ -171,7 +181,7 @@ namespace OverCleaning.InGame
         {
             // 스폰 직후 위치 보정만 일어난 경우에는 발을 디디지 않았다.
             if (_previousStep >= 0)
-                SoundEffects.Play(Sound.Scuff, transform.position, 0.21f, 0.2f);
+                SoundEffects.Play(Sound.Scuff, transform.position, 0.13f, 0.2f);
             Vector3 sideways = Vector3.Cross(Vector3.up, _moveDirection);
             for (int index = -2; index <= 2; index++)
             {

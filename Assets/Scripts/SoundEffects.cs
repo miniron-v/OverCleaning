@@ -8,7 +8,8 @@ namespace OverCleaning
     // Assets/Resources/SoundEffects의 파일 이름과 같다.
     internal enum Sound
     {
-        StepLeft, StepRight, Scuff, Crash, Slip, Land, Snore,
+        StepLeft, StepRight, StepLeftSoft, StepRightSoft, StepLeftFirm, StepRightFirm,
+        Scuff, Crash, Slip, Land, Snore,
         EmoteHelp, EmoteAngry, EmoteSad, EmoteHappy,
         PickUp, PutDown, SofaLift, SofaSettle,
         VacuumMotor, Suction, VacuumFull, Sweep, Gather, Mop, WindowWipe, SpotClean,
