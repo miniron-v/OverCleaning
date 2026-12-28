@@ -59,7 +59,11 @@ namespace OverCleaning.Network
             return Current;
         }
 
-        public static async Task<ISession> JoinAsync(string code, string nickname)
+        /// <summary>
+        /// 참가자는 접속하면 Netcode가 곧바로 호스트의 씬으로 옮긴다.
+        /// readyToEnter를 주면 씬은 미리 불러 두고, 그 작업이 끝날 때까지 화면 전환만 미룬다.
+        /// </summary>
+        public static async Task<ISession> JoinAsync(string code, string nickname, Task readyToEnter = null)
         {
             await GameServices.SignInAsync();
 
@@ -68,8 +72,14 @@ namespace OverCleaning.Network
                 PlayerProperties = BuildPlayerProperties(nickname),
             };
 
+            // 씬 관리자는 접속을 시작할 때 새로 만들어지므로 그때 이벤트를 건다.
+            NetworkManager manager = NetworkManager.Singleton;
+            void WatchScenes() => manager.SceneManager.OnSceneEvent += HoldScene;
+            void HoldScene(SceneEvent sceneEvent) => _ = HoldSceneAsync(sceneEvent.AsyncOperation, readyToEnter);
+
             // 코드는 대소문자를 가리지 않도록 서버가 쓰는 대문자로 맞춘다.
             code = code.Trim().ToUpperInvariant();
+            manager.OnClientStarted += WatchScenes;
             try
             {
                 Current = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, options);
@@ -78,9 +88,24 @@ namespace OverCleaning.Network
             {
                 throw await FindCauseAsync(exception, () => ProbeJoinAsync(code));
             }
+            finally
+            {
+                manager.OnClientStarted -= WatchScenes;
+            }
 
             Debug.Log($"방에 참가했습니다. 코드: {Current.Code}");
             return Current;
+        }
+
+        private static async Task HoldSceneAsync(AsyncOperation sceneLoad, Task readyToEnter)
+        {
+            if (sceneLoad == null || readyToEnter == null || readyToEnter.IsCompleted)
+                return;
+
+            sceneLoad.allowSceneActivation = false;
+            // 기다리던 작업이 실패해도 씬 로딩이 멈춘 채로 남지 않게 한다.
+            await Task.WhenAny(readyToEnter);
+            sceneLoad.allowSceneActivation = true;
         }
 
         /// <summary>
