@@ -39,11 +39,17 @@ namespace OverCleaning.InGame
         private Vector3 HandPosition => HolderBody.position + Vector3.up * 0.5f;
         public override bool CanTapUse => IsHeld && StoredDustCount > 0 && _trashCan != null &&
             _trashCan.CanReceiveDust(HandPosition, HolderBody);
-        public override bool CanHoldUse => IsHeld && StoredDustCount < _capacity;
+        public override bool CanHoldUse => IsHeld && _dustField != null && _trashCan != null &&
+            StoredDustCount < _capacity;
 
         public override void OnNetworkSpawn()
         {
             base.OnNetworkSpawn();
+            // 직접 배치한 세트는 연결하지 않은 씬 참조만 스폰 시 한 번 찾는다.
+            if (_dustField == null)
+                _dustField = FindAnyObjectByType<DustField>();
+            if (_trashCan == null)
+                _trashCan = FindAnyObjectByType<TrashCan>();
             _panRestPosition = _dustpan.localPosition;
             _storedDust.OnValueChanged += OnDustChanged;
             UpdateDustPile();
@@ -83,7 +89,7 @@ namespace OverCleaning.InGame
         private void EmptyDustpanRpc(RpcParams rpcParams = default)
         {
             if (!IsFromHolder(rpcParams) || !IsHeld || _trashCan == null || GameRound.HasEnded ||
-                !_trashCan.TryReceiveDust(HandPosition, HolderBody, StoredDustCount))
+                !_trashCan.TryReceiveDust(HandPosition, HolderBody, StoredDustCount, fromDustpan: true))
                 return;
 
             _sweeping.Value = false;
