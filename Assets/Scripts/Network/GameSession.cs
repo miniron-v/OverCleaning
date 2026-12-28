@@ -19,6 +19,9 @@ namespace OverCleaning.Network
         public const string StartSceneName = "Start";
         public const string RoomSceneName = "Room";
 
+        private static bool _isJoining;
+        private static bool _isSceneLoading;
+
         private const string NicknameProperty = "nickname";
 
         public static ISession Current { get; private set; }
@@ -66,6 +69,25 @@ namespace OverCleaning.Network
         public static async Task<ISession> JoinAsync(string code, string nickname,
             Func<Task> beforeEnter = null)
         {
+            _isJoining = true;
+            _isSceneLoading = false;
+            try
+            {
+                return await ConnectAsync(code, nickname, beforeEnter);
+            }
+            catch
+            {
+                LostConnectionWhileEntering = _isSceneLoading;
+                throw;
+            }
+            finally
+            {
+                _isJoining = false;
+            }
+        }
+
+        private static async Task<ISession> ConnectAsync(string code, string nickname, Func<Task> beforeEnter)
+        {
             await GameServices.SignInAsync();
 
             JoinSessionOptions options = new JoinSessionOptions
@@ -84,7 +106,7 @@ namespace OverCleaning.Network
             {
                 Current = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, options);
             }
-            catch (SessionException exception)
+            catch (SessionException exception) when (!_isSceneLoading)
             {
                 throw await FindCauseAsync(exception, () => ProbeJoinAsync(code));
             }
@@ -111,6 +133,7 @@ namespace OverCleaning.Network
                     return;
 
                 sceneManager.OnSceneEvent -= HoldScene;
+                _isSceneLoading = true;
                 _ = HoldSceneAsync(sceneEvent.AsyncOperation, beforeEnter);
             }
         }
@@ -118,8 +141,12 @@ namespace OverCleaning.Network
         private static async Task HoldSceneAsync(AsyncOperation sceneLoad, Func<Task> beforeEnter)
         {
             sceneLoad.allowSceneActivation = false;
-            // 기다리던 작업이 실패해도 씬 로딩이 멈춘 채로 남지 않게 한다.
-            await Task.WhenAny(beforeEnter());
+            Task preparing = beforeEnter();
+            // 참가하다 접속이 끊겼으면 실패로 확정될 때까지 기다린다. 불러오던 씬은 취소할 수 없어,
+            // 일단 켠 뒤 그 씬이 시작 화면으로 돌려보낸다.
+            while (!LostConnectionWhileEntering &&
+                   (!preparing.IsCompleted || _isJoining && !IsNetworkRunning))
+                await Awaitable.NextFrameAsync();
             sceneLoad.allowSceneActivation = true;
         }
 
@@ -192,6 +219,18 @@ namespace OverCleaning.Network
             if (status != SceneEventProgressStatus.Started)
                 Debug.LogError($"씬 '{sceneName}' 전환에 실패했습니다: {status}");
         }
+
+        public static bool IsNetworkRunning
+        {
+            get
+            {
+                NetworkManager manager = NetworkManager.Singleton;
+                return manager != null && manager.IsListening && !manager.ShutdownInProgress;
+            }
+        }
+
+        /// <summary>룸을 불러오는 도중에 접속이 끊겨 참가하지 못했는지. 시작 화면이 알린 뒤 지운다.</summary>
+        public static bool LostConnectionWhileEntering { get; set; }
 
         public static async Task LeaveAsync()
         {

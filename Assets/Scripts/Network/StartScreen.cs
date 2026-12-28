@@ -41,6 +41,12 @@ namespace OverCleaning.Network
         /// <summary>서명할 때 기다리지 않도록 로그인을 미리 해 둔다. 실패하면 서명할 때 다시 시도한다.</summary>
         private async void Start()
         {
+            if (GameSession.LostConnectionWhileEntering)
+            {
+                GameSession.LostConnectionWhileEntering = false;
+                _toast.ShowError("입장하는 중에 연결이 끊겼습니다.");
+            }
+
             try
             {
                 await GameServices.SignInAsync();
@@ -104,8 +110,10 @@ namespace OverCleaning.Network
             catch (Exception exception)
             {
                 Debug.LogException(exception, this);
+                // 룸이 이미 켜지고 있으면 이 화면은 곧 사라진다. 다시 열린 시작 화면에서 알린다.
+                if (GameSession.LostConnectionWhileEntering)
+                    return;
                 _signature.Clear();
-                _page.ResetZoom();
                 _toast.ShowError(SessionErrorMessage.Get(exception));
                 SetInteractable(true);
             }
@@ -114,7 +122,7 @@ namespace OverCleaning.Network
         private async Task FinishContractAsync(Task signing)
         {
             await signing;
-            await _page.ZoomOutAsync();
+            await _page.ZoomOutAsync(() => GameSession.IsNetworkRunning);
         }
 
         private async Task SignAsync()

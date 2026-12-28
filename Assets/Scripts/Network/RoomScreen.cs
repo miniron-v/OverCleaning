@@ -33,7 +33,7 @@ namespace OverCleaning.Network
             // 참가자는 세션 참가가 끝나기 전에 서버를 따라 이 씬에 도착한다.
             // 세션이 채워질 때까지 기다린 뒤 화면을 꾸민다.
             float deadline = Time.time + SessionWaitSeconds;
-            while (GameSession.Current == null && Time.time < deadline)
+            while (GameSession.Current == null && !GameSession.LostConnectionWhileEntering && Time.time < deadline)
                 yield return null;
 
             _session = GameSession.Current;

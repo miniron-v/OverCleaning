@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using OverCleaning.Network;
 using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -42,7 +43,11 @@ namespace OverCleaning
             BindButton(_exitButton, ExitGame);
             _backButton.onClick.AddListener(CloseStartPanel);
             SoundEffects.BindButtons(_backButton);
-            CloseStartPanel();
+            // 입장하다 접속이 끊겨 돌아왔으면 계약서에서 이유를 알리고 바로 다시 시도할 수 있게 한다.
+            if (GameSession.LostConnectionWhileEntering)
+                OpenStartPanel();
+            else
+                CloseStartPanel();
             ShowSelected();
         }
 

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace OverCleaning
@@ -25,23 +26,25 @@ namespace OverCleaning
             _closeUpPosition = _rect.anchoredPosition;
         }
 
-        public async Awaitable ZoomOutAsync()
+        /// <summary>도중에 canContinue가 거짓이 되면 서명란으로 돌아가고 그만둔다.</summary>
+        public async Awaitable ZoomOutAsync(Func<bool> canContinue)
         {
-            _overlay.SetActive(false);
             // 씬을 불러오느라 프레임이 끊겨도 연출을 건너뛰지 않도록 한 프레임의 시간을 제한한다.
             for (float time = 0f; time < _zoomDuration; time += Mathf.Min(Time.unscaledDeltaTime, 1f / 30f))
             {
+                if (!canContinue())
+                {
+                    Show(0f);
+                    _overlay.SetActive(true);
+                    return;
+                }
+
+                _overlay.SetActive(false);
                 Show(time / _zoomDuration);
                 await Awaitable.NextFrameAsync(destroyCancellationToken);
             }
 
             Show(1f);
-        }
-
-        public void ResetZoom()
-        {
-            Show(0f);
-            _overlay.SetActive(true);
         }
 
         /// <summary>0이면 서명란 확대, 1이면 종이 전체.</summary>
