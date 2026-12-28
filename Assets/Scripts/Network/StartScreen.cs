@@ -23,8 +23,9 @@ namespace OverCleaning.Network
         [SerializeField] private Button _backButton;
         [SerializeField] private ContractToast _toast;
         [SerializeField] private SignatureWriter _signature;
-        [Tooltip("서명을 마친 뒤 입장하기 전까지 보여 주는 시간(초).")]
-        [SerializeField] private float _signedDuration = 0.5f;
+        [Tooltip("서명을 마친 뒤 계약서가 줄어들기 전까지 보여 주는 시간(초).")]
+        [SerializeField] private float _signedDuration = 0.15f;
+        [SerializeField] private ContractPage _page;
 
         private string Nickname => _nicknameField.text.Trim();
         private string RoomCode => _roomCodeField.text.Trim();
@@ -79,34 +80,41 @@ namespace OverCleaning.Network
             else
             {
                 _ = RunSessionTaskAsync("팀에 들어가는 중...",
-                    signing => GameSession.JoinAsync(RoomCode, Nickname, signing));
+                    beforeEnter => GameSession.JoinAsync(RoomCode, Nickname, beforeEnter));
             }
         }
 
         /// <summary>
         /// 방 생성과 참가는 실패 처리와 버튼 잠금이 같으므로 한곳에서 처리한다.
-        /// 기다리는 시간을 줄이려고 서명하는 동안 접속하고, 접속이 먼저 끝나면 서명을 마칠 때까지 입장을 미룬다.
+        /// 기다리는 시간을 줄이려고 서명하는 동안 접속하고, 입장은 서명을 마치고 계약서 전체를 보여 준 뒤에 한다.
         /// </summary>
-        private async Task RunSessionTaskAsync(string progressMessage, Func<Task, Task> sessionTask)
+        private async Task RunSessionTaskAsync(string progressMessage, Func<Func<Task>, Task> sessionTask)
         {
             SetInteractable(false);
             _toast.ShowProgress(progressMessage);
             try
             {
                 Task signing = SignAsync();
-                await sessionTask(signing);
-                await signing;
+                Func<Task> beforeEnter = () => FinishContractAsync(signing);
+                await sessionTask(beforeEnter);
                 // 씬을 넘어가면 이 오브젝트는 사라지므로 잠금을 되돌리지 않는다.
                 // 참가자는 호스트가 있는 씬으로 Netcode가 알아서 옮겨준다.
-                GameSession.EnterRoom();
+                GameSession.EnterRoom(beforeEnter);
             }
             catch (Exception exception)
             {
                 Debug.LogException(exception, this);
                 _signature.Clear();
+                _page.ResetZoom();
                 _toast.ShowError(SessionErrorMessage.Get(exception));
                 SetInteractable(true);
             }
+        }
+
+        private async Task FinishContractAsync(Task signing)
+        {
+            await signing;
+            await _page.ZoomOutAsync();
         }
 
         private async Task SignAsync()

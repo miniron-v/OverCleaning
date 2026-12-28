@@ -168,48 +168,71 @@ namespace OverCleaning.EditorTools
         }
 
         /// <summary>
-        /// 계약서의 서명란을 확대한 창. 화면 가운데 밑줄이 서명(닉네임), 그 위 밑줄이 소속(팀 코드)이다.
+        /// 계약서 우측 하단의 서명란을 확대한 창. 화면 가운데 밑줄이 서명(닉네임), 그 위 밑줄이 소속(팀 코드)이다.
         /// </summary>
         private static void CreateContract(Transform canvas, StartScreen startScreen)
         {
             RectTransform panel = CreateRect(canvas, "StartPanel");
             UIBuilder.Stretch(panel, Vector2.zero, Vector2.zero);
-            CreateCover(panel, "Paper", typeof(Image)).GetComponent<Image>().sprite = LoadSprite("Contract_Paper");
+            // 확대했을 때 32:9 화면까지 종이로 가득 차는 크기의 세로 A4.
+            Vector2 pageSize = new Vector2(4800f, 4800f * 297f / 210f);
+            RectTransform page = CreateRect(panel, "Page", typeof(ContractPage));
+            page.sizeDelta = pageSize;
+            // 종이와 함께 멀어지는 책상. A4(210mm)와 같은 축척의 1200x600mm이며, 다 줄어들었을 때 32:9 화면까지 채운다.
+            Image desk = CreateArtLayer(page, "Desk", LoadSprite("Contract_Desk"));
+            desk.rectTransform.sizeDelta = new Vector2(1200f, 600f) * (pageSize.x / 210f) - pageSize;
+            Image paper = CreateArtLayer(page, "Paper", LoadSprite("Contract_Paper"));
+            Shadow shadow = paper.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0f, 0f, 0f, 0.4f);
+            shadow.effectDistance = new Vector2(60f, -60f);
+            // 서명란은 종이의 우측 하단에 두고, 처음에는 그 자리가 화면 가운데에 오도록 종이를 옮겨 둔다.
+            Vector2 formPosition = new Vector2(480f, 1000f - pageSize.y / 2f);
+            page.anchoredPosition = -formPosition;
+            TMP_Text body = CreatePrint(page, "Body", "계약서 내용이 들어갈 자리", 200f,
+                new Vector2(0f, 800f), new Vector2(3800f, 4400f));
+            body.color = FadedInk;
+            RectTransform form = CreateRect(page, "Form");
+            form.sizeDelta = Vector2.zero;
+            form.anchoredPosition = formPosition;
+            RectTransform overlay = CreateRect(panel, "Overlay");
+            UIBuilder.Stretch(overlay, Vector2.zero, Vector2.zero);
 
             // 확대한 종이로 보이도록 다음 줄이 화면 아래와 양옆에서 잘린다.
-            TMP_Text nextLine = CreatePrint(panel, "NextLine",
+            TMP_Text nextLine = CreatePrint(form, "NextLine",
                 "본 계약서는 두 부를 작성하여 갑과 을이 서명한 뒤 각각 한 부씩 보관하며, 서명한 날부터 효력이 생긴다.",
-                64f, new Vector2(0f, 14f), new Vector2(3200f, 90f));
+                64f, new Vector2(0f, -526f), new Vector2(3200f, 90f));
             nextLine.color = FadedInk;
-            nextLine.rectTransform.anchorMin = new Vector2(0.5f, 0f);
-            nextLine.rectTransform.anchorMax = new Vector2(0.5f, 0f);
 
-            CreatePrint(panel, "Agreement", "위 내용에 동의하며 아래에 서명합니다.", 48f,
+            CreatePrint(form, "Agreement", "위 내용에 동의하며 아래에 서명합니다.", 48f,
                 new Vector2(0f, 365f), new Vector2(1200f, 80f));
-            TMP_InputField roomCodeField = CreateSignatureLine(panel, "RoomCodeField", "소속", "팀 코드", 8, 170f);
+            TMP_InputField roomCodeField = CreateSignatureLine(form, "RoomCodeField", "소속", "팀 코드", 8, 170f);
             // 팀 코드는 영문과 숫자로만 이루어진다. 대소문자는 참가할 때 맞춘다.
             roomCodeField.characterValidation = TMP_InputField.CharacterValidation.Alphanumeric;
             roomCodeField.textComponent.fontStyle = FontStyles.UpperCase;
-            TMP_InputField nicknameField = CreateSignatureLine(panel, "NicknameField", "이름", "닉네임", 12, 0f);
+            TMP_InputField nicknameField = CreateSignatureLine(form, "NicknameField", "이름", "닉네임", 12, 0f);
             // 버튼과 (서명) 칸은 같은 자리에 있고, 서명하기를 누르면 서로 바뀐다.
             Vector2 signPosition = new Vector2(570f, 40f);
-            Button signButton = CreateSignButton(panel, signPosition);
-            TMP_Text seal = CreatePrint(panel, "Seal", "(서명)", 44f, signPosition, new Vector2(240f, 84f));
+            Button signButton = CreateSignButton(form, signPosition);
+            TMP_Text seal = CreatePrint(form, "Seal", "(서명)", 44f, signPosition, new Vector2(240f, 84f));
             seal.color = FadedInk;
             seal.gameObject.SetActive(false);
 
-            SignatureWriter signature = CreateSignature(panel, signPosition);
+            SignatureWriter signature = CreateSignature(form, signPosition);
 
-            ToggleGroup choices = CreateRect(panel, "Choices", typeof(ToggleGroup)).GetComponent<ToggleGroup>();
+            ToggleGroup choices = CreateRect(form, "Choices", typeof(ToggleGroup)).GetComponent<ToggleGroup>();
             choices.GetComponent<RectTransform>().anchoredPosition = new Vector2(0f, -130f);
             // 처음에는 아무것도 고르지 않은 상태로 둔다.
             choices.allowSwitchOff = true;
             Toggle createToggle = CreateChoice(choices, "CreateRoom", "팀 생성", -200f);
             Toggle joinToggle = CreateChoice(choices, "JoinRoom", "팀 참가", 200f);
-            Button backButton = CreateBackButton(panel);
-            ContractToast toast = CreateToast(panel);
+            Button backButton = CreateBackButton(overlay);
+            ContractToast toast = CreateToast(overlay);
             CreateTitleMenu(canvas, panel.gameObject, nicknameField, backButton);
             panel.gameObject.SetActive(false);
+
+            SerializedObject serializedPage = new SerializedObject(page.GetComponent<ContractPage>());
+            serializedPage.FindProperty("_overlay").objectReferenceValue = overlay.gameObject;
+            serializedPage.ApplyModifiedPropertiesWithoutUndo();
 
             SerializedObject serialized = new SerializedObject(startScreen);
             serialized.FindProperty("_nicknameField").objectReferenceValue = nicknameField;
@@ -221,6 +244,7 @@ namespace OverCleaning.EditorTools
             serialized.FindProperty("_backButton").objectReferenceValue = backButton;
             serialized.FindProperty("_toast").objectReferenceValue = toast;
             serialized.FindProperty("_signature").objectReferenceValue = signature;
+            serialized.FindProperty("_page").objectReferenceValue = page.GetComponent<ContractPage>();
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
