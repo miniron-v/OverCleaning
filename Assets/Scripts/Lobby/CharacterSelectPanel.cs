@@ -182,6 +182,7 @@ namespace OverCleaning.Lobby
 
         private void Open(PlayerCharacter character)
         {
+            SoundEffects.Play(Sound.ComputerOpen, volume: 0.48f);
             // 그림 크기를 화면 픽셀에 맞추려면 자리 크기가 정해져 있어야 하므로 먼저 켠다.
             _modalRoot.gameObject.SetActive(true);
             Canvas.ForceUpdateCanvases();

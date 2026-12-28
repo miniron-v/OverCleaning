@@ -32,6 +32,7 @@ namespace OverCleaning.InGame
         };
 
         private const float SnoreInterval = 0.9f;
+        private const float SnoreSoundInterval = 2.4f;
         private const float SnoreDrowsiness = 0.25f;
 
         [Tooltip("Model과 캐릭터 모델 사이의 축. 발이 기준점이다.")]
@@ -50,6 +51,7 @@ namespace OverCleaning.InGame
         private bool _hasLanded = true;
         private float _nextTrailTime;
         private float _nextSnoreTime;
+        private float _nextSnoreSoundTime;
 
         private void Awake() => _facing = GetComponent<PlayerModelFacing>();
 
@@ -166,7 +168,11 @@ namespace OverCleaning.InGame
             if (drowsiness < SnoreDrowsiness || Time.time < _nextSnoreTime)
                 return;
             _nextSnoreTime = Time.time + SnoreInterval;
-            SoundEffects.Play(Sound.Snore, transform.position, 0.25f * drowsiness, 0.6f);
+            if (Time.time >= _nextSnoreSoundTime)
+            {
+                _nextSnoreSoundTime = Time.time + SnoreSoundInterval;
+                SoundEffects.Play(Sound.Snore, transform.position, 0.24f * drowsiness, 1.5f);
+            }
             CartoonEffects.Snore(_facing.HeadPosition + Vector3.up * 0.45f, Mathf.Lerp(0.16f, 0.32f, drowsiness));
         }
 

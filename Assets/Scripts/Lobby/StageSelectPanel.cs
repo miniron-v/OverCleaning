@@ -117,7 +117,7 @@ namespace OverCleaning.Lobby
             // 새로 열릴 때는 이전에 줄여 두었더라도 크게 보여준다.
             if (isOpen && !_wasOpen)
             {
-                SoundEffects.Play(Sound.Select);
+                SoundEffects.Play(Sound.ComputerOpen, volume: 0.48f);
                 _isMinimized = false;
             }
             _wasOpen = isOpen;
