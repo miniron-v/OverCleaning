@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Unity.Netcode;
+using Unity.Services.Lobbies;
 using Unity.Services.Multiplayer;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -42,7 +43,15 @@ namespace OverCleaning.Network
                 PlayerProperties = BuildPlayerProperties(nickname),
             }.WithRelayNetwork();
 
-            Current = await MultiplayerService.Instance.CreateSessionAsync(options);
+            try
+            {
+                Current = await MultiplayerService.Instance.CreateSessionAsync(options);
+            }
+            catch (SessionException exception)
+            {
+                throw await FindCauseAsync(exception, () => LobbyService.Instance.GetJoinedLobbiesAsync());
+            }
+
             // 방을 다시 만들어도 한 번만 받도록 먼저 뺀다.
             NetworkManager.Singleton.OnClientDisconnectCallback -= RemoveDisconnectedPlayer;
             NetworkManager.Singleton.OnClientDisconnectCallback += RemoveDisconnectedPlayer;
@@ -60,10 +69,46 @@ namespace OverCleaning.Network
             };
 
             // 코드는 대소문자를 가리지 않도록 서버가 쓰는 대문자로 맞춘다.
-            Current = await MultiplayerService.Instance
-                .JoinSessionByCodeAsync(code.Trim().ToUpperInvariant(), options);
+            code = code.Trim().ToUpperInvariant();
+            try
+            {
+                Current = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, options);
+            }
+            catch (SessionException exception)
+            {
+                throw await FindCauseAsync(exception, () => ProbeJoinAsync(code));
+            }
+
             Debug.Log($"방에 참가했습니다. 코드: {Current.Code}");
             return Current;
+        }
+
+        /// <summary>
+        /// 세션 패키지는 가득 찬 방이나 끊긴 네트워크 같은 로비 오류를 모두 Unknown으로 바꿔 돌려준다.
+        /// 그때만 로비에 직접 다시 물어 원래 오류를 찾는다. 찾지 못하면 받은 예외를 그대로 돌려준다.
+        /// </summary>
+        private static async Task<Exception> FindCauseAsync(SessionException exception, Func<Task> probe)
+        {
+            if (exception.Error != SessionError.Unknown || exception.InnerException != null)
+                return exception;
+
+            try
+            {
+                await probe();
+            }
+            catch (LobbyServiceException cause)
+            {
+                return cause;
+            }
+
+            return exception;
+        }
+
+        /// <summary>참가할 수 없는 이유를 로비의 예외로 알아낸다. 그사이 자리가 나서 들어가졌으면 바로 나온다.</summary>
+        private static async Task ProbeJoinAsync(string code)
+        {
+            string lobbyId = (await LobbyService.Instance.JoinLobbyByCodeAsync(code)).Id;
+            await LobbyService.Instance.RemovePlayerAsync(lobbyId, GameServices.PlayerId);
         }
 
         /// <summary>
