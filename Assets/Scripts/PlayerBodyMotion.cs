@@ -169,7 +169,9 @@ namespace OverCleaning.InGame
         /// <summary>급히 멈추면 앞쪽으로 연기가 밀려난다.</summary>
         private void PuffStop()
         {
-            SoundEffects.Play(Sound.Scuff, transform.position, 0.21f, 0.2f);
+            // 스폰 직후 위치 보정만 일어난 경우에는 발을 디디지 않았다.
+            if (_previousStep >= 0)
+                SoundEffects.Play(Sound.Scuff, transform.position, 0.21f, 0.2f);
             Vector3 sideways = Vector3.Cross(Vector3.up, _moveDirection);
             for (int index = -2; index <= 2; index++)
             {

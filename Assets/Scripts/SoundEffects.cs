@@ -80,7 +80,10 @@ namespace OverCleaning
             for (int index = 0; index < _voices.Length; index++)
             {
                 if (_voices[index] == null)
+                {
                     _voices[index] = gameObject.AddComponent<AudioSource>();
+                    _voices[index].playOnAwake = false;
+                }
                 AudioSource voice = _voices[index];
                 if (voice.isPlaying)
                     continue;
