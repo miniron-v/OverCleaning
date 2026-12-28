@@ -131,7 +131,9 @@ namespace OverCleaning.InGame
             if (step >= 0 && step != _previousStep)
             {
                 float speed = Time.deltaTime > 0f ? distance / Time.deltaTime : 0f;
-                float volume = Mathf.Lerp(0.12f, 0.22f, speed / 5f);
+                float volume = Mathf.Lerp(0.07f, 0.125f, speed / 5f);
+                if (!_facing.IsOwner)
+                    volume *= 0.6f;
                 SoundEffects.Play(Footsteps[step % Footsteps.Length], transform.position, volume);
                 PuffStep(step % 2 == 0 ? -0.14f : 0.14f);
             }
@@ -181,7 +183,7 @@ namespace OverCleaning.InGame
         {
             // 스폰 직후 위치 보정만 일어난 경우에는 발을 디디지 않았다.
             if (_previousStep >= 0)
-                SoundEffects.Play(Sound.Scuff, transform.position, 0.13f, 0.2f);
+                SoundEffects.Play(Sound.Scuff, transform.position, _facing.IsOwner ? 0.075f : 0.045f, 0.2f);
             Vector3 sideways = Vector3.Cross(Vector3.up, _moveDirection);
             for (int index = -2; index <= 2; index++)
             {
