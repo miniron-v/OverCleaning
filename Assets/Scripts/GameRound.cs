@@ -294,7 +294,7 @@ namespace OverCleaning.InGame
             Matrix4x4 previousMatrix = HudStyle.BeginScaled();
             if (State == RoundState.Countdown)
                 DrawCountdown();
-            else if (State != RoundState.Playing && !IsShowingTimeUp)
+            else if (State != RoundState.Playing && !IsShowingTimeUp && !HasReview)
                 DrawResultDashboard();
             GUI.matrix = previousMatrix;
         }
@@ -421,9 +421,6 @@ namespace OverCleaning.InGame
             }
         }
 
-        /// <summary>리뷰 카드가 화면 위쪽 절반을 쓰므로, 결과판은 가운데에서 이만큼 아래부터 그린다.</summary>
-        private const float BelowReviewGap = 16f;
-
         private void DrawResultDashboard()
         {
             const float width = 420f;
@@ -432,9 +429,7 @@ namespace OverCleaning.InGame
 
             float height = 158f + scores.Length * 26f;
             float panelLeft = (HudStyle.VirtualScreen.x - width) * 0.5f;
-            float panelTop = HasReview
-                ? HudStyle.VirtualScreen.y * 0.5f + BelowReviewGap
-                : (HudStyle.VirtualScreen.y - height) * 0.5f;
+            float panelTop = (HudStyle.VirtualScreen.y - height) * 0.5f;
             HudStyle.Panel(new Rect(panelLeft, panelTop, width, height));
 
             bool cleared = State == RoundState.Cleared;
