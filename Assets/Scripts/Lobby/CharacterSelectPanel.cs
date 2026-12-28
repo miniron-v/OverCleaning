@@ -91,6 +91,7 @@ namespace OverCleaning.Lobby
 
             _previousButton.onClick.AddListener(() => Step(-1));
             _nextButton.onClick.AddListener(() => Step(1));
+            SoundEffects.BindButtons(_confirmButton);
             _confirmButton.onClick.AddListener(StandUp);
 
             // 긴 캐릭터 이름이 이름표를 뚫지 않게 한 줄로 고정하고, 길면 글자를 줄여 맞춘다.
@@ -129,6 +130,7 @@ namespace OverCleaning.Lobby
             if (index == previous)
                 return;
             PlayerCharacter.LocalIndex = index;
+            SoundEffects.Play(Sound.Select, volume: 0.45f);
 
             // 자리가 바뀌면 모두 떠밀린다. 오른쪽 캐릭터를 고르면 줄이 화면 왼쪽으로 밀린다.
             string push = index > previous ? PushLeftState : PushRightState;
@@ -145,7 +147,10 @@ namespace OverCleaning.Lobby
             int current = PlayerCharacter.LocalIndex;
             int next = Mathf.Clamp(current + direction, 0, _actors.Length - 1);
             if (next == current)
+            {
+                SoundEffects.Play(Sound.PutDown, volume: 0.35f);
                 _actors[current].Play(direction < 0 ? BumpLeftState : BumpRightState, LeanLayer, 0f);
+            }
             else
                 Select(next);
         }

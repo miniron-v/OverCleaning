@@ -69,6 +69,12 @@ namespace OverCleaning.InGame
         public static bool IsMovementLocked =>
             _current != null && _current.IsSpawned && _current.State == RoundState.Countdown;
 
+        internal static bool HasEnded => _current != null && _current.IsSpawned &&
+            (_current.State == RoundState.Cleared || _current.State == RoundState.Failed);
+
+        private int _nextKey;
+        private int _lastTick;
+
         /// <summary>서버에서만 쓴다. 결과 화면을 닫고 대기방으로 돌아갈 시각.</summary>
         private double _returnTime;
 
@@ -86,6 +92,8 @@ namespace OverCleaning.InGame
         public override void OnNetworkSpawn()
         {
             _current = this;
+            _nextKey = 0;
+            _lastTick = 6;
             // 처음에는 카운트다운이 끝나는 시각을 담는다. 플레이로 넘어갈 때 제한시간으로 바뀐다.
             if (IsServer)
                 _endTime.Value = NetworkManager.ServerTime.Time + _countdownDuration;
@@ -108,8 +116,11 @@ namespace OverCleaning.InGame
         private void OnStateChanged(int previous, int current)
         {
             RoundState state = (RoundState)current;
+            if (state == RoundState.Playing)
+                SoundEffects.Play(Sound.RoundStart);
             if (state != RoundState.Cleared && state != RoundState.Failed)
                 return;
+            SoundEffects.Play(state == RoundState.Cleared ? Sound.RoundClear : Sound.TimeUp, volume: 0.75f);
             BlockLocalInput();
             if (state != RoundState.Failed)
                 return;
@@ -141,6 +152,7 @@ namespace OverCleaning.InGame
                 return;
 
             UpdateHud();
+            UpdateCountdownSounds();
             if (!IsServer)
                 return;
 
@@ -267,6 +279,29 @@ namespace OverCleaning.InGame
             else if (State != RoundState.Playing && !IsShowingTimeUp)
                 DrawResultDashboard();
             GUI.matrix = previousMatrix;
+        }
+
+        // OnGUI는 한 프레임에도 여러 번 호출되므로 시간에 따른 소리는 Update에서 낸다.
+        private void UpdateCountdownSounds()
+        {
+            if (State == RoundState.Countdown)
+            {
+                float elapsed = _countdownDuration - (float)RemainingSeconds;
+                while (_nextKey < KeyReveal.DefaultKeys.Length && elapsed >= KeyReveal.StopTime(_nextKey, _countdownDuration))
+                {
+                    SoundEffects.Play(Sound.KeyStop, volume: 0.5f);
+                    _nextKey++;
+                }
+            }
+            else if (State == RoundState.Playing)
+            {
+                int seconds = Mathf.CeilToInt((float)RemainingSeconds);
+                if (seconds > 0 && seconds < _lastTick)
+                {
+                    SoundEffects.Play(Sound.ClockTick, volume: 0.42f);
+                    _lastTick = seconds;
+                }
+            }
         }
 
         /// <summary>시간이 다한 뒤 결과 대신 '체크인!'을 보여 주는 동안 참이다.</summary>

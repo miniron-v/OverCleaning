@@ -41,6 +41,13 @@ namespace OverCleaning.Lobby
 
         private bool IsSpraying => IsSpawned && SecondsSinceBurst < _sprayDuration;
 
+        public override void OnNetworkSpawn() => _burstTime.OnValueChanged += OnBurst;
+
+        public override void OnNetworkDespawn() => _burstTime.OnValueChanged -= OnBurst;
+
+        private void OnBurst(double previous, double current) =>
+            SoundEffects.Play(Sound.WaterBurst, transform.position);
+
         private void OnCollisionEnter(Collision collision)
         {
             if (!IsSpawned || collision.rigidbody == null || !collision.rigidbody.TryGetComponent(out Car car))
