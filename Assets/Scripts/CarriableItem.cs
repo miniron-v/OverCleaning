@@ -112,7 +112,10 @@ namespace OverCleaning.InGame
         /// </summary>
         public virtual bool CanTapUse => false;
 
-        /// <summary>짧게 누르기가 눌린 순간 불린다. 든 사람의 기기에서 불린다.</summary>
+        /// <summary>길게 누르기와 구분해야 하는 도구는 키를 뗄 때까지 짧은 동작을 보류한다.</summary>
+        public virtual bool TapOnRelease => false;
+
+        /// <summary>짧게 누르기가 확정되면 든 사람의 기기에서 불린다.</summary>
         public virtual void TapUse()
         {
         }

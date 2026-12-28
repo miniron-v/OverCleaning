@@ -29,7 +29,7 @@ namespace OverCleaning.InGame
         private Vector3 _panRestPosition;
         private const float EmptyDuration = 0.45f;
         private Vector3 _pileRestPosition;
-        private float _emptyTime = -1f;
+        private float _emptyTime = float.NegativeInfinity;
         private float _pileScale;
         private Camera _statusCamera;
 
@@ -42,9 +42,13 @@ namespace OverCleaning.InGame
 
         private Vector3 SweepPosition => _sweepPoint != null ? _sweepPoint.position : transform.position;
         private Vector3 HandPosition => HolderBody.position + Vector3.up * 0.5f;
-        public override bool CanTapUse => IsHeld && StoredDustCount > 0 && _trashCan != null &&
+        private bool IsPouring => Time.time - _emptyTime < EmptyDuration;
+        private bool CanEmptyDustpan => IsHeld && StoredDustCount > 0 && _trashCan != null &&
             _trashCan.CanReceiveDust(HandPosition, HolderBody);
-        public override bool CanHoldUse => IsHeld && _dustField != null && _trashCan != null &&
+        public override bool TapOnRelease => true;
+        // 비우는 동작 중 다시 누른 탭으로 세트를 내려놓지 않는다.
+        public override bool CanTapUse => CanEmptyDustpan || IsPouring;
+        public override bool CanHoldUse => IsHeld && !IsPouring && _dustField != null && _trashCan != null &&
             StoredDustCount < _capacity;
 
         public override void OnNetworkSpawn()
@@ -89,7 +93,11 @@ namespace OverCleaning.InGame
             _sweeping.Value = sweeping && CanHoldUse;
         }
 
-        public override void TapUse() => EmptyDustpanRpc();
+        public override void TapUse()
+        {
+            if (CanEmptyDustpan)
+                EmptyDustpanRpc();
+        }
 
         [Rpc(SendTo.Server)]
         private void EmptyDustpanRpc(RpcParams rpcParams = default)
@@ -197,31 +205,41 @@ namespace OverCleaning.InGame
 
         private void OnGUI()
         {
-            DrawSweepingStatus();
+            if (!IsSpawned || !IsHeld)
+                return;
+
+            bool nearBin = IsHeldByLocalPlayer && CanEmptyDustpan;
+            bool justEmptied = StoredDustCount == 0 && Time.time - _emptyTime < 1.35f;
+            string status = IsPouring ? "비우는 중" :
+                _sweeping.Value ? $"쓸어 담는 중  {StoredDustCount}/{_capacity}" :
+                justEmptied ? "<color=#78DE8C>비우기 완료</color>" :
+                nearBin ? $"<color=#{HudStyle.AccentHex}>짧게 눌러 비우기</color>" : null;
+            if (status != null)
+                DrawStatus(status);
+
             if (!IsHeldByLocalPlayer)
                 return;
 
-            string hint = _sweeping.Value ? "담는 중 · 방향 키로 돌리기" :
-                CanTapUse ? "짧게 눌러 쓰레기통에 비우기" :
-                StoredDustCount >= _capacity ? "가득 찼어요! 쓰레기통으로 옮기세요" :
-                StoredDustCount > 0 ? "꾹 눌러 더 담기 · 쓰레기통 옆에서 짧게 비우기" :
-                "꾹 눌러 먼지 담기 · 짧게 눌러 내려놓기";
+            bool full = StoredDustCount >= _capacity;
+            string hint = IsPouring ? "비우는 중 · 끝나면 꾹 눌러 쓸기" :
+                _sweeping.Value ? "방향 키로 돌리기 · 손을 떼면 멈춤" :
+                nearBin ? (full ? "짧게 눌렀다 떼면 쓰레기통에 비워요" : "짧게 눌러 비우기 · 꾹 눌러 더 쓸기") :
+                full ? "가득 찼어요! 쓰레기통으로 옮기세요" :
+                StoredDustCount > 0 ? "꾹 눌러 더 쓸기 · 쓰레기통 옆에서 짧게 비우기" :
+                "꾹 눌러 쓸기 · 짧게 눌러 내려놓기";
             Matrix4x4 previousMatrix = HudStyle.BeginScaled();
-            HudStyle.Panel(new Rect(16f, 118f, 320f, 72f));
+            HudStyle.Panel(new Rect(16f, 118f, 320f, 84f));
             GUI.Label(new Rect(32f, 130f, 288f, 20f),
                 $"{ItemName}  <color=#FFFFFFD9><size=12>먼지 {StoredDustCount}/{_capacity}</size></color>",
                 HudStyle.TitleStyle);
-            GUI.Label(new Rect(32f, 156f, 288f, 16f), hint, HudStyle.HintStyle);
+            HudStyle.Bar(new Rect(32f, 154f, 288f, 8f), (float)StoredDustCount / _capacity,
+                full ? HudStyle.Bad : HudStyle.Accent);
+            GUI.Label(new Rect(32f, 172f, 288f, 20f), hint, HudStyle.BodyStyle);
             GUI.matrix = previousMatrix;
         }
 
-        /// <summary>
-        /// 빗자루질 중 표시. 서버가 내려주는 값이라 든 사람뿐 아니라 모든 기기에서 보인다.
-        /// </summary>
-        private void DrawSweepingStatus()
+        private void DrawStatus(string status)
         {
-            if (!IsSpawned || !_sweeping.Value || !IsHeld)
-                return;
             if (_statusCamera == null)
                 _statusCamera = Camera.main;
             if (_statusCamera == null)
@@ -233,8 +251,8 @@ namespace OverCleaning.InGame
                 return;
             float uiScale = HudStyle.UiScale;
             Matrix4x4 previousMatrix = HudStyle.BeginScaled();
-            HudStyle.Pill(new Rect(screenPosition.x / uiScale - 70f,
-                (Screen.height - screenPosition.y) / uiScale - 26f, 140f, 30f), "빗자루질 중...");
+            HudStyle.Pill(new Rect(screenPosition.x / uiScale - 90f,
+                (Screen.height - screenPosition.y) / uiScale - 26f, 180f, 30f), status);
             GUI.matrix = previousMatrix;
         }
 
